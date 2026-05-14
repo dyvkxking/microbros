@@ -1,0 +1,104 @@
+{
+  "communities": {
+    "0": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dialog_tsx",
+      "dialog_cn",
+      "dialog_dialog",
+      "dialog_dialogclose",
+      "dialog_dialogportal"
+    ],
+    "1": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dropdown_menu_tsx",
+      "dropdown_menu_cn",
+      "dropdown_menu_dropdownmenu",
+      "dropdown_menu_dropdownmenucheckboxitem",
+      "dropdown_menu_dropdownmenuportal"
+    ],
+    "2": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_popover_tsx",
+      "popover_cn",
+      "popover_popover",
+      "popover_popoverdescription",
+      "popover_popovertitle"
+    ],
+    "3": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_table_tsx",
+      "table_cn",
+      "table_table",
+      "table_tablebody",
+      "table_tableheader"
+    ],
+    "4": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_card_tsx",
+      "card_cardaction",
+      "card_cn"
+    ],
+    "5": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_app_layout_tsx",
+      "layout_rootlayout"
+    ],
+    "6": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_app_page_tsx",
+      "page_home"
+    ],
+    "7": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_app_dashboard_page_tsx",
+      "page_dashboardpage"
+    ],
+    "8": [
+      "badge_badge",
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_badge_tsx"
+    ],
+    "9": [
+      "button_cn",
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_button_tsx"
+    ],
+    "10": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_input_tsx",
+      "input_input"
+    ],
+    "11": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_label_tsx",
+      "label_cn"
+    ],
+    "12": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_separator_tsx",
+      "separator_cn"
+    ],
+    "13": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_skeleton_tsx",
+      "skeleton_skeleton"
+    ],
+    "14": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_lib_utils_ts",
+      "utils_cn"
+    ],
+    "15": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_auth_ts"
+    ],
+    "16": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_middleware_ts"
+    ],
+    "17": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_tailwind_config_ts"
+    ],
+    "18": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_next_config_ts"
+    ],
+    "19": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_app_api_auth_nextauth_route_ts"
+    ],
+    "20": [
+      "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_sonner_tsx"
+    ]
+  },
+  "gods": [],
+  "surprises": [],
+  "questions": [
+    {
+      "type": "no_signal",
+      "question": null,
+      "why": "Not enough signal to generate questions. This usually means the corpus has no AMBIGUOUS edges, no bridge nodes, no INFERRED relationships, and all communities are tightly cohesive. Add more files or run with --mode deep to extract richer edges."
+    }
+  ]
+}
