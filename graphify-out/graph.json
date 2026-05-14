@@ -1,0 +1,859 @@
+{
+  "directed": false,
+  "multigraph": false,
+  "graph": {},
+  "nodes": [
+    {
+      "label": "auth.ts",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\auth.ts",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_auth_ts",
+      "community": 15,
+      "norm_label": "auth.ts"
+    },
+    {
+      "label": "middleware.ts",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\middleware.ts",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_middleware_ts",
+      "community": 16,
+      "norm_label": "middleware.ts"
+    },
+    {
+      "label": "next-env.d.ts",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\next-env.d.ts",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_next_env_d_ts",
+      "community": 17,
+      "norm_label": "next-env.d.ts"
+    },
+    {
+      "label": "next.config.ts",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\next.config.ts",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_next_config_ts",
+      "community": 18,
+      "norm_label": "next.config.ts"
+    },
+    {
+      "label": "tailwind.config.ts",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\tailwind.config.ts",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_tailwind_config_ts",
+      "community": 19,
+      "norm_label": "tailwind.config.ts"
+    },
+    {
+      "label": "layout.tsx",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\app\\layout.tsx",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_app_layout_tsx",
+      "community": 5,
+      "norm_label": "layout.tsx"
+    },
+    {
+      "label": "RootLayout()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\app\\layout.tsx",
+      "source_location": "L20",
+      "id": "layout_rootlayout",
+      "community": 5,
+      "norm_label": "rootlayout()"
+    },
+    {
+      "label": "page.tsx",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\app\\page.tsx",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_app_page_tsx",
+      "community": 6,
+      "norm_label": "page.tsx"
+    },
+    {
+      "label": "Home()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\app\\page.tsx",
+      "source_location": "L3",
+      "id": "page_home",
+      "community": 6,
+      "norm_label": "home()"
+    },
+    {
+      "label": "route.ts",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\app\\api\\auth\\[...nextauth]\\route.ts",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_app_api_auth_nextauth_route_ts",
+      "community": 20,
+      "norm_label": "route.ts"
+    },
+    {
+      "label": "page.tsx",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\app\\dashboard\\page.tsx",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_app_dashboard_page_tsx",
+      "community": 7,
+      "norm_label": "page.tsx"
+    },
+    {
+      "label": "DashboardPage()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\app\\dashboard\\page.tsx",
+      "source_location": "L1",
+      "id": "page_dashboardpage",
+      "community": 7,
+      "norm_label": "dashboardpage()"
+    },
+    {
+      "label": "badge.tsx",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\badge.tsx",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_badge_tsx",
+      "community": 8,
+      "norm_label": "badge.tsx"
+    },
+    {
+      "label": "Badge()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\badge.tsx",
+      "source_location": "L30",
+      "id": "badge_badge",
+      "community": 8,
+      "norm_label": "badge()"
+    },
+    {
+      "label": "button.tsx",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\button.tsx",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_button_tsx",
+      "community": 9,
+      "norm_label": "button.tsx"
+    },
+    {
+      "label": "cn()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\button.tsx",
+      "source_location": "L52",
+      "id": "button_cn",
+      "community": 9,
+      "norm_label": "cn()"
+    },
+    {
+      "label": "card.tsx",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\card.tsx",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_card_tsx",
+      "community": 4,
+      "norm_label": "card.tsx"
+    },
+    {
+      "label": "cn()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\card.tsx",
+      "source_location": "L14",
+      "id": "card_cn",
+      "community": 4,
+      "norm_label": "cn()"
+    },
+    {
+      "label": "CardAction()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\card.tsx",
+      "source_location": "L59",
+      "id": "card_cardaction",
+      "community": 4,
+      "norm_label": "cardaction()"
+    },
+    {
+      "label": "dialog.tsx",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dialog.tsx",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dialog_tsx",
+      "community": 0,
+      "norm_label": "dialog.tsx"
+    },
+    {
+      "label": "Dialog()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dialog.tsx",
+      "source_location": "L10",
+      "id": "dialog_dialog",
+      "community": 0,
+      "norm_label": "dialog()"
+    },
+    {
+      "label": "DialogTrigger()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dialog.tsx",
+      "source_location": "L14",
+      "id": "dialog_dialogtrigger",
+      "community": 0,
+      "norm_label": "dialogtrigger()"
+    },
+    {
+      "label": "DialogPortal()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dialog.tsx",
+      "source_location": "L18",
+      "id": "dialog_dialogportal",
+      "community": 0,
+      "norm_label": "dialogportal()"
+    },
+    {
+      "label": "DialogClose()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dialog.tsx",
+      "source_location": "L22",
+      "id": "dialog_dialogclose",
+      "community": 0,
+      "norm_label": "dialogclose()"
+    },
+    {
+      "label": "cn()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dialog.tsx",
+      "source_location": "L55",
+      "id": "dialog_cn",
+      "community": 0,
+      "norm_label": "cn()"
+    },
+    {
+      "label": "dropdown-menu.tsx",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dropdown-menu.tsx",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dropdown_menu_tsx",
+      "community": 1,
+      "norm_label": "dropdown-menu.tsx"
+    },
+    {
+      "label": "DropdownMenu()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dropdown-menu.tsx",
+      "source_location": "L9",
+      "id": "dropdown_menu_dropdownmenu",
+      "community": 1,
+      "norm_label": "dropdownmenu()"
+    },
+    {
+      "label": "DropdownMenuPortal()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dropdown-menu.tsx",
+      "source_location": "L13",
+      "id": "dropdown_menu_dropdownmenuportal",
+      "community": 1,
+      "norm_label": "dropdownmenuportal()"
+    },
+    {
+      "label": "DropdownMenuTrigger()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dropdown-menu.tsx",
+      "source_location": "L17",
+      "id": "dropdown_menu_dropdownmenutrigger",
+      "community": 1,
+      "norm_label": "dropdownmenutrigger()"
+    },
+    {
+      "label": "cn()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dropdown-menu.tsx",
+      "source_location": "L44",
+      "id": "dropdown_menu_cn",
+      "community": 1,
+      "norm_label": "cn()"
+    },
+    {
+      "label": "DropdownMenuCheckboxItem()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dropdown-menu.tsx",
+      "source_location": "L148",
+      "id": "dropdown_menu_dropdownmenucheckboxitem",
+      "community": 1,
+      "norm_label": "dropdownmenucheckboxitem()"
+    },
+    {
+      "label": "input.tsx",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\input.tsx",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_input_tsx",
+      "community": 10,
+      "norm_label": "input.tsx"
+    },
+    {
+      "label": "Input()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\input.tsx",
+      "source_location": "L6",
+      "id": "input_input",
+      "community": 10,
+      "norm_label": "input()"
+    },
+    {
+      "label": "label.tsx",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\label.tsx",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_label_tsx",
+      "community": 11,
+      "norm_label": "label.tsx"
+    },
+    {
+      "label": "cn()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\label.tsx",
+      "source_location": "L11",
+      "id": "label_cn",
+      "community": 11,
+      "norm_label": "cn()"
+    },
+    {
+      "label": "popover.tsx",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\popover.tsx",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_popover_tsx",
+      "community": 2,
+      "norm_label": "popover.tsx"
+    },
+    {
+      "label": "Popover()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\popover.tsx",
+      "source_location": "L8",
+      "id": "popover_popover",
+      "community": 2,
+      "norm_label": "popover()"
+    },
+    {
+      "label": "PopoverTrigger()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\popover.tsx",
+      "source_location": "L12",
+      "id": "popover_popovertrigger",
+      "community": 2,
+      "norm_label": "popovertrigger()"
+    },
+    {
+      "label": "cn()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\popover.tsx",
+      "source_location": "L39",
+      "id": "popover_cn",
+      "community": 2,
+      "norm_label": "cn()"
+    },
+    {
+      "label": "PopoverTitle()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\popover.tsx",
+      "source_location": "L60",
+      "id": "popover_popovertitle",
+      "community": 2,
+      "norm_label": "popovertitle()"
+    },
+    {
+      "label": "PopoverDescription()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\popover.tsx",
+      "source_location": "L70",
+      "id": "popover_popoverdescription",
+      "community": 2,
+      "norm_label": "popoverdescription()"
+    },
+    {
+      "label": "separator.tsx",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\separator.tsx",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_separator_tsx",
+      "community": 12,
+      "norm_label": "separator.tsx"
+    },
+    {
+      "label": "cn()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\separator.tsx",
+      "source_location": "L16",
+      "id": "separator_cn",
+      "community": 12,
+      "norm_label": "cn()"
+    },
+    {
+      "label": "skeleton.tsx",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\skeleton.tsx",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_skeleton_tsx",
+      "community": 13,
+      "norm_label": "skeleton.tsx"
+    },
+    {
+      "label": "Skeleton()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\skeleton.tsx",
+      "source_location": "L3",
+      "id": "skeleton_skeleton",
+      "community": 13,
+      "norm_label": "skeleton()"
+    },
+    {
+      "label": "sonner.tsx",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\sonner.tsx",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_sonner_tsx",
+      "community": 21,
+      "norm_label": "sonner.tsx"
+    },
+    {
+      "label": "table.tsx",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\table.tsx",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_table_tsx",
+      "community": 3,
+      "norm_label": "table.tsx"
+    },
+    {
+      "label": "Table()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\table.tsx",
+      "source_location": "L7",
+      "id": "table_table",
+      "community": 3,
+      "norm_label": "table()"
+    },
+    {
+      "label": "TableHeader()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\table.tsx",
+      "source_location": "L22",
+      "id": "table_tableheader",
+      "community": 3,
+      "norm_label": "tableheader()"
+    },
+    {
+      "label": "TableBody()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\table.tsx",
+      "source_location": "L32",
+      "id": "table_tablebody",
+      "community": 3,
+      "norm_label": "tablebody()"
+    },
+    {
+      "label": "cn()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\table.tsx",
+      "source_location": "L46",
+      "id": "table_cn",
+      "community": 3,
+      "norm_label": "cn()"
+    },
+    {
+      "label": "utils.ts",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\lib\\utils.ts",
+      "source_location": "L1",
+      "id": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_lib_utils_ts",
+      "community": 14,
+      "norm_label": "utils.ts"
+    },
+    {
+      "label": "cn()",
+      "file_type": "code",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\lib\\utils.ts",
+      "source_location": "L4",
+      "id": "utils_cn",
+      "community": 14,
+      "norm_label": "cn()"
+    }
+  ],
+  "links": [
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\app\\layout.tsx",
+      "source_location": "L20",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_app_layout_tsx",
+      "_tgt": "layout_rootlayout",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_app_layout_tsx",
+      "target": "layout_rootlayout",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\app\\page.tsx",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_app_page_tsx",
+      "_tgt": "page_home",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_app_page_tsx",
+      "target": "page_home",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\app\\dashboard\\page.tsx",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_app_dashboard_page_tsx",
+      "_tgt": "page_dashboardpage",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_app_dashboard_page_tsx",
+      "target": "page_dashboardpage",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\badge.tsx",
+      "source_location": "L30",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_badge_tsx",
+      "_tgt": "badge_badge",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_badge_tsx",
+      "target": "badge_badge",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\button.tsx",
+      "source_location": "L52",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_button_tsx",
+      "_tgt": "button_cn",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_button_tsx",
+      "target": "button_cn",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\card.tsx",
+      "source_location": "L40",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_card_tsx",
+      "_tgt": "card_cn",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_card_tsx",
+      "target": "card_cn",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\card.tsx",
+      "source_location": "L59",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_card_tsx",
+      "_tgt": "card_cardaction",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_card_tsx",
+      "target": "card_cardaction",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dialog.tsx",
+      "source_location": "L10",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dialog_tsx",
+      "_tgt": "dialog_dialog",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dialog_tsx",
+      "target": "dialog_dialog",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dialog.tsx",
+      "source_location": "L14",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dialog_tsx",
+      "_tgt": "dialog_dialogtrigger",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dialog_tsx",
+      "target": "dialog_dialogtrigger",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dialog.tsx",
+      "source_location": "L18",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dialog_tsx",
+      "_tgt": "dialog_dialogportal",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dialog_tsx",
+      "target": "dialog_dialogportal",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dialog.tsx",
+      "source_location": "L22",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dialog_tsx",
+      "_tgt": "dialog_dialogclose",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dialog_tsx",
+      "target": "dialog_dialogclose",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dialog.tsx",
+      "source_location": "L104",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dialog_tsx",
+      "_tgt": "dialog_cn",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dialog_tsx",
+      "target": "dialog_cn",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dropdown-menu.tsx",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dropdown_menu_tsx",
+      "_tgt": "dropdown_menu_dropdownmenu",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dropdown_menu_tsx",
+      "target": "dropdown_menu_dropdownmenu",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dropdown-menu.tsx",
+      "source_location": "L13",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dropdown_menu_tsx",
+      "_tgt": "dropdown_menu_dropdownmenuportal",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dropdown_menu_tsx",
+      "target": "dropdown_menu_dropdownmenuportal",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dropdown-menu.tsx",
+      "source_location": "L17",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dropdown_menu_tsx",
+      "_tgt": "dropdown_menu_dropdownmenutrigger",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dropdown_menu_tsx",
+      "target": "dropdown_menu_dropdownmenutrigger",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dropdown-menu.tsx",
+      "source_location": "L243",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dropdown_menu_tsx",
+      "_tgt": "dropdown_menu_cn",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dropdown_menu_tsx",
+      "target": "dropdown_menu_cn",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\dropdown-menu.tsx",
+      "source_location": "L148",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dropdown_menu_tsx",
+      "_tgt": "dropdown_menu_dropdownmenucheckboxitem",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_dropdown_menu_tsx",
+      "target": "dropdown_menu_dropdownmenucheckboxitem",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\input.tsx",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_input_tsx",
+      "_tgt": "input_input",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_input_tsx",
+      "target": "input_input",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\label.tsx",
+      "source_location": "L11",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_label_tsx",
+      "_tgt": "label_cn",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_label_tsx",
+      "target": "label_cn",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\popover.tsx",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_popover_tsx",
+      "_tgt": "popover_popover",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_popover_tsx",
+      "target": "popover_popover",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\popover.tsx",
+      "source_location": "L12",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_popover_tsx",
+      "_tgt": "popover_popovertrigger",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_popover_tsx",
+      "target": "popover_popovertrigger",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\popover.tsx",
+      "source_location": "L39",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_popover_tsx",
+      "_tgt": "popover_cn",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_popover_tsx",
+      "target": "popover_cn",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\popover.tsx",
+      "source_location": "L60",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_popover_tsx",
+      "_tgt": "popover_popovertitle",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_popover_tsx",
+      "target": "popover_popovertitle",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\popover.tsx",
+      "source_location": "L70",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_popover_tsx",
+      "_tgt": "popover_popoverdescription",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_popover_tsx",
+      "target": "popover_popoverdescription",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\separator.tsx",
+      "source_location": "L16",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_separator_tsx",
+      "_tgt": "separator_cn",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_separator_tsx",
+      "target": "separator_cn",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\skeleton.tsx",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_skeleton_tsx",
+      "_tgt": "skeleton_skeleton",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_skeleton_tsx",
+      "target": "skeleton_skeleton",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\table.tsx",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_table_tsx",
+      "_tgt": "table_table",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_table_tsx",
+      "target": "table_table",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\table.tsx",
+      "source_location": "L22",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_table_tsx",
+      "_tgt": "table_tableheader",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_table_tsx",
+      "target": "table_tableheader",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\table.tsx",
+      "source_location": "L32",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_table_tsx",
+      "_tgt": "table_tablebody",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_table_tsx",
+      "target": "table_tablebody",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\components\\ui\\table.tsx",
+      "source_location": "L85",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_table_tsx",
+      "_tgt": "table_cn",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_components_ui_table_tsx",
+      "target": "table_cn",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "C:\\Users\\USER\\multica_workspaces_desktop-api.multica.ai\\7cd2e10b-5266-43a8-85dd-36e52d558846\\ca4e66a9\\workdir\\MicroBros\\lib\\utils.ts",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_src": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_lib_utils_ts",
+      "_tgt": "utils_cn",
+      "source": "c_users_user_multica_workspaces_desktop_api_multica_ai_7cd2e10b_5266_43a8_85dd_36e52d558846_ca4e66a9_workdir_microbros_lib_utils_ts",
+      "target": "utils_cn",
+      "confidence_score": 1.0
+    }
+  ],
+  "hyperedges": []
+}
