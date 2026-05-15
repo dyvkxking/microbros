@@ -2,8 +2,11 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { auth } from './auth'
 import { API_VERSION } from './lib/api-version'
+import { recordRequest } from '@/lib/uptime'
 
 export async function middleware(request: NextRequest) {
+  const startTime = Date.now()
+
   const headers = {
     // CORS headers (restrictive, origin from env)
     'Access-Control-Allow-Origin': process.env.ALLOWED_ORIGIN || 'https://balas.ai',
@@ -48,6 +51,11 @@ export async function middleware(request: NextRequest) {
 
   const response = NextResponse.next()
   Object.entries(headers).forEach(([k, v]) => response.headers.set(k, v))
+
+  // Tag request start time so route handlers can measure duration.
+  // Uptime tracking is handled per-route in route handlers for accuracy.
+  response.headers.set('x-request-start', startTime.toString())
+
   return response
 }
 
