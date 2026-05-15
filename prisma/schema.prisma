@@ -47,6 +47,10 @@ model User {
   updatedAt  DateTime @updatedAt
   accounts   Account[]
   sessions   Session[]
+
+  mfaEnabled      Boolean  @default(false)
+  mfaSecret       String?  // encrypted TOTP secret
+  mfaRecoveryCodes String? // JSON array of hashed recovery codes
 }
 
 model Account {

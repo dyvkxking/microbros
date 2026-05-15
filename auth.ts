@@ -28,17 +28,35 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!user) return null
         const valid = await bcrypt.compare(credentials.password as string, user.password)
         if (!valid) return null
+
+        // If MFA is enabled, return special signal for MFA flow
+        // The frontend checks for needsMfa in the response to redirect to MFA screen
+        if (user.mfaEnabled) {
+          // Return user with mfaRequired flag — session callback will include it in token
+          return { id: user.id, email: user.email, name: user.name, needsMfa: true }
+        }
+
         return { id: user.id, email: user.email, name: user.name }
       }
     })
   ],
   callbacks: {
-    async jwt({ token, user }) {
-      if (user) token.id = user.id
+    async jwt({ token, user, trigger }) {
+      if (user) {
+        token.id = user.id
+        // Pass needsMfa flag through JWT so frontend can detect MFA requirement
+        token.needsMfa = (user as { needsMfa?: boolean }).needsMfa ?? false
+      }
+      // Clear needsMfa after it has been handled by frontend
+      // Only clear if we're in an MFA verification context — handled by mfa/verify route
       return token
     },
     async session({ session, token }) {
-      if (session.user) session.user.id = token.id as string
+      if (session.user) {
+        session.user.id = token.id as string
+        // Expose needsMfa to frontend so it knows to redirect to MFA screen
+        session.user.needsMfa = token.needsMfa as boolean
+      }
       return session
     }
   },
