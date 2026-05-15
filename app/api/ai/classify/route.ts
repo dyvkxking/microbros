@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { VertexAI } from "@google-cloud/vertexai"
 
@@ -26,15 +27,29 @@ Pesan: "{content}"`
 
 export async function POST(req: NextRequest) {
   try {
+    const session = await auth()
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
     const { messageId } = await req.json()
 
     if (!messageId) {
       return NextResponse.json({ error: "messageId is required" }, { status: 400 })
     }
 
-    const message = await prisma.message.findUnique({ where: { id: messageId } })
+    const message = await prisma.message.findUnique({
+      where: { id: messageId },
+      include: { conversation: { select: { businessId: true } } }
+    })
     if (!message) {
       return NextResponse.json({ error: "Message not found" }, { status: 404 })
+    }
+
+    const userBusinessId = (session.user as { businessId?: string })?.businessId
+    if (!userBusinessId) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    if (message.conversation.businessId !== userBusinessId) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
 
     // Skip if already classified
@@ -126,24 +141,25 @@ export async function POST(req: NextRequest) {
       reasoning: parsed.reasoning,
     })
   } catch (error: unknown) {
-    console.error("Classification error:", error)
-    const message = error instanceof Error ? error.message : "Unknown error"
-    return NextResponse.json({ error: message }, { status: 500 })
+    const err = error instanceof Error ? error : new Error(String(error))
+    console.error("Classification error:", err.message)
+    return NextResponse.json({ error: "Failed to classify message" }, { status: 500 })
   }
 }
 
 // GET: reprocess all unclassified messages
 export async function GET(req: NextRequest) {
   try {
+    const session = await auth()
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
     const { searchParams } = new URL(req.url)
-    const businessId = searchParams.get("businessId")
     const limit = Math.min(parseInt(searchParams.get("limit") || "50"), 200)
     const offset = parseInt(searchParams.get("offset") || "0")
 
-    if (!businessId) {
-      return NextResponse.json({ error: "businessId is required" }, { status: 400 })
-    }
-
+    const businessId = (session.user as { businessId?: string })?.businessId || ""
     const where: Record<string, unknown> = {
       intent: null,
       direction: "INBOUND",
@@ -197,8 +213,8 @@ export async function GET(req: NextRequest) {
 
         const parsed = JSON.parse(responseText)
 
-        if (!VALID_INTENTS.includes(parsed.intent as Intent)) {
-          results.push({ messageId: message.id, intent: "", confidence: 0, error: `Invalid intent: ${parsed.intent}` })
+        if (!parsed || !VALID_INTENTS.includes(parsed.intent as Intent)) {
+          results.push({ messageId: message.id, intent: "", confidence: 0, error: `Invalid intent: ${parsed?.intent}` })
           continue
         }
 
@@ -252,8 +268,8 @@ export async function GET(req: NextRequest) {
       results,
     })
   } catch (error: unknown) {
-    console.error("Batch classification error:", error)
-    const message = error instanceof Error ? error.message : "Unknown error"
-    return NextResponse.json({ error: message }, { status: 500 })
+    const err = error instanceof Error ? error : new Error(String(error))
+    console.error("Batch classification error:", err.message)
+    return NextResponse.json({ error: "Failed to classify messages" }, { status: 500 })
   }
 }

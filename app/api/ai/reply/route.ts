@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { VertexAI } from "@google-cloud/vertexai"
 import { sendWhatsAppMessage } from "@/lib/whatsapp"
@@ -58,15 +59,26 @@ async function getBusinessContext(businessId: string) {
 
 export async function POST(req: NextRequest) {
   try {
+    const session = await auth()
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
     const { messageId } = await req.json()
 
     const message = await prisma.message.findUnique({
       where: { id: messageId },
-      include: { conversation: { include: { waAccount: true, customer: true } } }
+      include: { conversation: { include: { waAccount: { select: { accessToken: true } }, customer: true } } }
     })
 
     if (!message) {
       return NextResponse.json({ error: "Message not found" }, { status: 404 })
+    }
+
+const userBusinessId = (session.user as { businessId?: string })?.businessId
+    if (!userBusinessId) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    if (message.conversation.businessId !== userBusinessId) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
 
     // Skip if already replied by AI or by staff
@@ -86,7 +98,7 @@ export async function POST(req: NextRequest) {
       const hours = config.workingHours as { start: string; end: string; timezone?: string }
       const now = new Date()
       const hour = now.getHours()
-      const [start, end] = [hours.start, hours.end].map((t) => parseInt(t.split(":")[0]))
+      const [start, end] = [hours.start, hours.end].map((t) => parseInt(t.split(":")[0]) || 0)
       if (hour < start || hour > end) {
         return NextResponse.json({ outsideWorkingHours: true })
       }
@@ -125,20 +137,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "No reply generated" }, { status: 500 })
     }
 
+    if (!message.fromNumber) {
+      return NextResponse.json({ error: "Message has no fromNumber" }, { status: 400 })
+    }
+
     // Send via WhatsApp
     const sent = await sendWhatsAppMessage(
-      message.fromNumber!,
+      message.fromNumber,
       aiReply,
       message.conversation.waAccount.accessToken
     )
 
     // Save outbound message
+    const waResponse = sent as { messages?: { id: string }[] }
     await prisma.message.create({
       data: {
         conversationId: message.conversationId,
         direction: "OUTBOUND",
         content: aiReply,
-        waMsgId: sent.messages?.[0]?.id,
+        waMsgId: waResponse.messages?.[0]?.id,
         status: "sent",
         aiReplyUsed: false,
         repliedBy: null
@@ -152,43 +169,54 @@ export async function POST(req: NextRequest) {
     })
 
     return NextResponse.json({ success: true, reply: aiReply })
-  } catch (error: any) {
-    console.error("Auto-reply error:", error)
-    return NextResponse.json({ error: error.message }, { status: 500 })
+  } catch (error: unknown) {
+    const err = error instanceof Error ? error : new Error(String(error))
+    console.error("Auto-reply error:", err.message)
+    return NextResponse.json({ error: "Failed to generate reply" }, { status: 500 })
   }
 }
 
 // GET endpoint to trigger auto-reply for all pending messages
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    // Find messages that need auto-reply
+    const session = await auth()
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+const businessId = (session.user as { businessId?: string })?.businessId || ""
+
+    // Find messages that need auto-reply scoped to business
     const pendingMessages = await prisma.message.findMany({
       where: {
         direction: "INBOUND",
         aiReplyUsed: false,
         repliedBy: null,
-        intent: { not: null }
+        intent: { not: null },
+        conversation: { businessId }
       },
-      include: { conversation: { include: { waAccount: true } } },
+      include: { conversation: { include: { waAccount: { select: { accessToken: true } } } } },
       take: 10
     })
 
     const results = []
     for (const msg of pendingMessages) {
-      // Call POST internally
-      await fetch(
+      // Call POST internally - fire and forget
+      fetch(
         `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/api/ai/reply`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ messageId: msg.id })
         }
-      )
+      ).catch(err => console.error("Auto-reply trigger failed:", err))
       results.push(msg.id)
     }
 
     return NextResponse.json({ processed: results.length, messageIds: results })
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+  } catch (error: unknown) {
+    const err = error instanceof Error ? error : new Error(String(error))
+    console.error("Auto-reply GET error:", err.message)
+    return NextResponse.json({ error: "Failed to process messages" }, { status: 500 })
   }
 }

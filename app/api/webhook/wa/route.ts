@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { createHmac } from "crypto"
 
 export async function GET(req: NextRequest) {
   const searchParams = req.nextUrl.searchParams
@@ -15,7 +16,21 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json()
+    const rawBody = await req.text()
+
+    // HMAC signature verification
+    const signature = req.headers.get("X-Hub-Signature-256")
+    if (!signature) {
+      return new NextResponse("Unauthorized", { status: 401 })
+    }
+    const expectedSig = createHmac('sha256', process.env.WHATSAPP_APP_SECRET || '')
+      .update(rawBody)
+      .digest('hex')
+    if (signature !== `sha256=${expectedSig}`) {
+      return new NextResponse("Unauthorized", { status: 401 })
+    }
+
+    const body = JSON.parse(rawBody)
     const entry = body.entry?.[0]
     const changes = entry?.changes?.[0]
     const message = changes?.value?.messages?.[0]
@@ -54,32 +69,34 @@ export async function POST(req: NextRequest) {
     }
 
     // Save message
-    await prisma.message.create({
-      data: {
-        conversationId: conversation.id,
-        direction: "INBOUND",
-        content,
-        waMsgId,
-        fromNumber: from,
-        status: "pending"
-      }
-    })
+    await prisma.$transaction(async (tx) => {
+      await tx.message.create({
+        data: {
+          conversationId: conversation.id,
+          direction: "INBOUND",
+          content,
+          waMsgId,
+          fromNumber: from,
+          status: "pending"
+        }
+      })
 
-    // Update conversation lastMessageAt
-    await prisma.conversation.update({
-      where: { id: conversation.id },
-      data: { lastMessageAt: new Date() }
-    })
+      // Update conversation lastMessageAt
+      await tx.conversation.update({
+        where: { id: conversation.id },
+        data: { lastMessageAt: new Date() }
+      })
 
-    // Update customer lastMessageAt
-    await prisma.customer.update({
-      where: { id: customer.id },
-      data: { lastMessageAt: new Date() }
+      // Update customer lastMessageAt
+      await tx.customer.update({
+        where: { id: customer.id },
+        data: { lastMessageAt: new Date() }
+      })
     })
 
     return new NextResponse("OK", { status: 200 })
   } catch (error) {
     console.error("Webhook error:", error)
-    return new NextResponse("OK", { status: 200 })
+    return new NextResponse("Internal Server Error", { status: 500 })
   }
 }

@@ -2,7 +2,9 @@
 // WhatsApp-first AI-powered platform for Indonesian MSMEs
 
 import { NextRequest, NextResponse } from "next/server"
+import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import type { Prisma } from "@prisma/client"
 import { VertexAI } from "@google-cloud/vertexai"
 
 const vertexai = new VertexAI({
@@ -43,15 +45,26 @@ async function getProductList(businessId: string): Promise<string> {
 
 export async function POST(req: NextRequest) {
   try {
+    const session = await auth()
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
     const { messageId } = await req.json()
 
     const message = await prisma.message.findUnique({
       where: { id: messageId },
-      include: { conversation: true }
+      include: { conversation: { select: { businessId: true, customerId: true } } }
     })
 
     if (!message) {
       return NextResponse.json({ error: "Message not found" }, { status: 404 })
+    }
+
+const userBusinessId = (session.user as { businessId?: string })?.businessId
+    if (!userBusinessId) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    if (message.conversation.businessId !== userBusinessId) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
 
     // Check if order already exists for this conversation
@@ -85,7 +98,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "No response from Gemini" }, { status: 500 })
     }
 
-    const extracted = JSON.parse(responseText)
+    let extracted: { items: unknown[]; total: number; notes?: string; confidence: number }
+    try {
+      extracted = JSON.parse(responseText)
+    } catch (parseError) {
+      console.error("Failed to parse Gemini response:", parseError)
+      return NextResponse.json({ error: "Failed to parse Gemini response" }, { status: 500 })
+    }
 
     // Only create order if we have items
     if (extracted.items && extracted.items.length > 0) {
@@ -98,7 +117,7 @@ export async function POST(req: NextRequest) {
           amount: extracted.total,
           category: "sales",
           description: extracted.notes || null,
-          items: extracted.items,
+          items: extracted.items as Prisma.InputJsonValue,
           paymentStatus: "recorded"
         }
       })
@@ -109,7 +128,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         orderId: order.id,
-        items: extracted.items,
+        items: extracted.items as Prisma.InputJsonValue,
         total: extracted.total,
         confidence: extracted.confidence
       })
@@ -120,22 +139,31 @@ export async function POST(req: NextRequest) {
       confidence: extracted.confidence
     })
 
-  } catch (error: any) {
-    console.error("Order extraction error:", error)
-    return NextResponse.json({ error: error.message }, { status: 500 })
+  } catch (error: unknown) {
+    const err = error instanceof Error ? error : new Error(String(error))
+    console.error("Order extraction error:", { error: err.message })
+    return NextResponse.json({ error: "Failed to extract order" }, { status: 500 })
   }
 }
 
 // GET - trigger extraction for all ORDER-classified messages that haven't been extracted
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    // Find messages with ORDER intent that haven't been processed
+    const session = await auth()
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+const businessId = (session.user as { businessId?: string })?.businessId || ""
+
+    // Find messages with ORDER intent that haven't been processed, scoped to business
     const pendingMessages = await prisma.message.findMany({
       where: {
         intent: "ORDER",
-        direction: "INBOUND"
+        direction: "INBOUND",
+        conversation: { businessId }
       },
-      include: { conversation: true },
+      include: { conversation: { select: { businessId: true } } },
       take: 10
     })
 
@@ -158,7 +186,9 @@ export async function GET() {
     }
 
     return NextResponse.json({ processed: results.length, messageIds: results })
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
+  } catch (error: unknown) {
+    const err = error instanceof Error ? error : new Error(String(error))
+    console.error("Order extraction GET error:", err.message)
+    return NextResponse.json({ error: "Failed to process messages" }, { status: 500 })
   }
 }

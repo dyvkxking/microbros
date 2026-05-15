@@ -3,51 +3,56 @@ import { prisma } from "@/lib/prisma"
 import { sendWhatsAppMessage } from "@/lib/whatsapp"
 
 export async function POST(req: NextRequest) {
-  // Verify cron secret
-  const authHeader = req.headers.get("authorization")
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return new NextResponse("Unauthorized", { status: 401 })
-  }
+  try {
+    // Verify cron secret
+    const authHeader = req.headers.get("authorization")
+    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+      return new NextResponse("Unauthorized", { status: 401 })
+    }
 
-  const { searchParams } = new URL(req.url)
-  const businessId = searchParams.get("businessId")
+    const { searchParams } = new URL(req.url)
+    const businessId = searchParams.get("businessId")
 
-  if (!businessId) {
-    return NextResponse.json({ error: "businessId is required" }, { status: 400 })
-  }
+    if (!businessId) {
+      return NextResponse.json({ error: "businessId is required" }, { status: 400 })
+    }
 
-  const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000)
+    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000)
 
-  // Find conversations with no staff reply in 24h
-  const pendingConversations = await prisma.conversation.findMany({
-    where: {
-      businessId,
-      status: "open",
-      lastMessageAt: { lt: twentyFourHoursAgo },
-      messages: { some: { direction: "INBOUND" } }
-    },
-    include: { customer: true, waAccount: true }
-  })
-
-  const results = []
-  for (const conversation of pendingConversations) {
-    const lastMessage = await prisma.message.findFirst({
-      where: { conversationId: conversation.id },
-      orderBy: { createdAt: "desc" }
+    // Find conversations with no staff reply in 24h
+    const pendingConversations = await prisma.conversation.findMany({
+      where: {
+        businessId,
+        status: "open",
+        lastMessageAt: { lt: twentyFourHoursAgo },
+        messages: { some: { direction: "INBOUND" } }
+      },
+      include: { customer: true, waAccount: true }
     })
 
-    if (lastMessage?.direction === "INBOUND") {
-      const reply = "Hai! Apakah ada yang bisa kami bantu? Pesan Anda belum dibalas. Mohon tunggu sebentar ya."
-      await sendWhatsAppMessage(conversation.customer.phone, reply, conversation.waAccount.accessToken)
-
-      await prisma.conversation.update({
-        where: { id: conversation.id },
-        data: { status: "pending" }
+    const results = []
+    for (const conversation of pendingConversations) {
+      const lastMessage = await prisma.message.findFirst({
+        where: { conversationId: conversation.id },
+        orderBy: { createdAt: "desc" }
       })
 
-      results.push({ conversationId: conversation.id, customer: conversation.customer.phone })
-    }
-  }
+      if (lastMessage?.direction === "INBOUND") {
+        const reply = "Hai! Apakah ada yang bisa kami bantu? Pesan Anda belum dibalas. Mohon tunggu sebentar ya."
+        await sendWhatsAppMessage(conversation.customer.phone, reply, conversation.waAccount.accessToken)
 
-  return NextResponse.json({ success: true, followUpsSent: results.length, results })
+        await prisma.conversation.update({
+          where: { id: conversation.id },
+          data: { status: "pending" }
+        })
+
+        results.push({ conversationId: conversation.id, customer: conversation.customer.phone })
+      }
+    }
+
+    return NextResponse.json({ success: true, followUpsSent: results.length, results })
+  } catch (error) {
+    console.error("POST /api/cron/follow-up error:", error)
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
+  }
 }

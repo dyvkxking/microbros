@@ -1,9 +1,35 @@
 import { NextRequest, NextResponse } from "next/server"
+import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import type { Prisma } from "@prisma/client"
 import { sendWhatsAppMessage } from "@/lib/whatsapp"
 
+interface EscalationRule {
+  id: string
+  businessId: string
+  keywords: string[]
+  minOrderValue: number | Prisma.Decimal | null
+  isActive: boolean
+  createdAt: Date
+}
+
+interface ConversationForEscalation {
+  id: string
+  businessId: string
+  status: string
+  customer: { name: string | null; phone: string }
+  waAccount: { accessToken: string }
+}
+
+interface MessageForEscalation {
+  id: string
+  content: string
+  direction: string
+  conversationId: string
+}
+
 async function getEscalationConfig(businessId: string) {
-  const rules = await prisma.escalationRule.findMany({
+  const rules: EscalationRule[] = await prisma.escalationRule.findMany({
     where: { businessId, isActive: true }
   })
   const config = await prisma.aIAutoReplyConfig.findUnique({
@@ -15,7 +41,7 @@ async function getEscalationConfig(businessId: string) {
   return { rules, config, owner }
 }
 
-function shouldEscalate(content: string, intent: string, rules: any[], orderAmount?: number): boolean {
+function shouldEscalate(content: string, intent: string, rules: EscalationRule[], orderAmount?: number): boolean {
   // COMPLAINT always escalates
   if (intent === "COMPLAINT") return true
 
@@ -28,16 +54,17 @@ function shouldEscalate(content: string, intent: string, rules: any[], orderAmou
       }
     }
     // High value order
-    if (rule.minOrderValue && orderAmount && orderAmount >= rule.minOrderValue) return true
+    if (rule.minOrderValue && orderAmount && Number(orderAmount) >= Number(rule.minOrderValue)) return true
   }
 
   return false
 }
 
-function buildEscalationMessage(conversation: any, message: any, customer: any, reason: string): string {
-  const preview = message.content.length > 100
-    ? message.content.substring(0, 100) + "..."
-    : message.content
+function buildEscalationMessage(conversation: ConversationForEscalation, message: MessageForEscalation, customer: { name: string | null; phone: string }, reason: string): string {
+  const content = message?.content || ""
+  const preview = content.length > 100
+    ? content.substring(0, 100) + "..."
+    : content
 
   return `🚨 [ESCALATION] Balas.ai
 
@@ -51,19 +78,30 @@ function buildEscalationMessage(conversation: any, message: any, customer: any, 
 
 export async function POST(req: NextRequest) {
   try {
+    const session = await auth()
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
     const { conversationId, messageId, reason } = await req.json()
 
     const conversation = await prisma.conversation.findUnique({
       where: { id: conversationId },
       include: {
         customer: true,
-        waAccount: true,
+        waAccount: { select: { accessToken: true, phoneNumberId: true } },
         business: { include: { users: true } }
       }
     })
 
     if (!conversation) {
       return NextResponse.json({ error: "Conversation not found" }, { status: 404 })
+    }
+
+const userBusinessId = (session.user as { businessId?: string })?.businessId
+    if (!userBusinessId) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    if (conversation.businessId !== userBusinessId) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
 
     const message = messageId
@@ -81,7 +119,7 @@ export async function POST(req: NextRequest) {
     const { config, owner } = await getEscalationConfig(conversation.businessId)
 
     if (!owner) {
-      console.log("No owner found for escalation")
+      console.error("Escalation error: No owner found")
       return NextResponse.json({ noOwner: true })
     }
 
@@ -93,9 +131,9 @@ export async function POST(req: NextRequest) {
       reason || "Escalation triggered"
     )
 
-    // Send to owner via WhatsApp
+    // Send to owner via WhatsApp using WhatsApp account phone number
     const sent = await sendWhatsAppMessage(
-      owner.email, // owner phone or email mapped to WA
+      conversation.waAccount.phoneNumberId,
       escMessage,
       conversation.waAccount.accessToken
     )
@@ -107,16 +145,16 @@ export async function POST(req: NextRequest) {
     })
 
     // Create escalation log (optional future: EscalationLog model)
-    console.log(`Escalation sent to owner ${owner.email}:`, sent)
+    console.error("Escalation sent:", { sentAt: new Date().toISOString() })
 
     return NextResponse.json({
       success: true,
-      sentTo: owner.email,
       escalationId: `esc_${Date.now()}`
     })
 
-  } catch (error: any) {
-    console.error("Escalation error:", error)
-    return NextResponse.json({ error: error.message }, { status: 500 })
+  } catch (error: unknown) {
+    const err = error instanceof Error ? error : new Error(String(error))
+    console.error("Escalation error:", { error: err.message })
+    return NextResponse.json({ error: "Failed to escalate conversation" }, { status: 500 })
   }
 }

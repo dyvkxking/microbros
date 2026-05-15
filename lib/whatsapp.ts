@@ -1,3 +1,4 @@
+import crypto from "crypto"
 const WA_API_VERSION = "v21.0"
 const WA_BASE_URL = "https://graph.facebook.com"
 
@@ -7,5 +8,22 @@ export async function sendWhatsAppMessage(to: string, body: string, accessToken:
     headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
     body: JSON.stringify({ messaging_product: "whatsapp", to, text: { body } })
   })
-  return response.json()
+
+  if (!response.ok) {
+    const errorText = await response.text().catch(() => "Unknown error")
+    throw new Error(`WhatsApp API error ${response.status}: ${errorText}`)
+  }
+
+  let data: Record<string, unknown>
+  try {
+    data = await response.json()
+  } catch (parseError) {
+    throw new Error("Failed to parse WhatsApp API response")
+  }
+
+  if (!data || typeof data !== "object") {
+    throw new Error("Invalid WhatsApp API response structure")
+  }
+
+  return data
 }
