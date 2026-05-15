@@ -19,8 +19,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "from and content are required" }, { status: 400 })
     }
 
-    // Normalize command
-    const command = content.toLowerCase().trim()
+    // Normalize command - strip leading slash, lowercase
+    const rawCmd = content.toLowerCase().trim()
+    const command = rawCmd.startsWith("/") ? rawCmd : `/${rawCmd}`
 
     if (!command.startsWith("/")) {
       return NextResponse.json({ error: "Not a command" }, { status: 400 })
@@ -36,13 +37,14 @@ export async function POST(req: NextRequest) {
 
     let response = ""
 
-    if (command === "/rekap" || command === "/rekap hari ini") {
+    // Handle rekap (daily recap)
+    if (command === "/rekap" || command === "/rekap hari ini" || command === "/laporan" || command === "/summary") {
       const today = new Date()
       today.setHours(0, 0, 0, 0)
       const tomorrow = new Date(today)
       tomorrow.setDate(tomorrow.getDate() + 1)
 
-      const [orders, messages, newCustomers] = await Promise.all([
+      const [orders, messages, newCustomers, openConversations] = await Promise.all([
         prisma.order.findMany({
           where: { businessId: account.businessId, createdAt: { gte: today, lt: tomorrow } }
         }),
@@ -51,6 +53,9 @@ export async function POST(req: NextRequest) {
         }),
         prisma.customer.count({
           where: { businessId: account.businessId, createdAt: { gte: today, lt: tomorrow } }
+        }),
+        prisma.conversation.count({
+          where: { businessId: account.businessId, status: "open" }
         })
       ])
 
@@ -58,10 +63,14 @@ export async function POST(req: NextRequest) {
         .filter(o => o.type === "INCOME")
         .reduce((sum, o) => sum + (Number(o.amount) || 0), 0)
 
-      response = `📊 *Rekap Hari Ini*\n\n📦 Total Pesanan: ${orders.length}\n💰 Total Penjualan: Rp${totalRevenue.toLocaleString("id-ID")}\n💬 Pesan Masuk: ${messages}\n👥 Pelanggan Baru: ${newCustomers}`
+      const totalExpense = orders
+        .filter(o => o.type === "EXPENSE")
+        .reduce((sum, o) => sum + (Number(o.amount) || 0), 0)
+
+      response = `📊 *Rekap Hari Ini - ${today.toLocaleDateString("id-ID")}*\n\n🏪 ${account.businessName || "Bisnis Anda"}\n\n📦 Pesanan: ${orders.length}\n💰 Penjualan: Rp${totalRevenue.toLocaleString("id-ID")}\n💸 Pengeluaran: Rp${totalExpense.toLocaleString("id-ID")}\n\n💬 Pesan: ${messages}\n👥 Pelanggan Baru: ${newCustomers}\n\n🔓 Terbuka: ${openConversations}`
 
     } else if (command === "/bantuan" || command === "/help") {
-      response = `📋 *Daftar Perintah*\n\n/rekap - Rekap hari ini\n/bantuan - Daftar perintah`
+      response = `📋 *Daftar Perintah*\n\n/rekap - Rekap hari ini\n/laporan - Laporan hari ini\n/summary - Summary hari ini\n/bantuan - Daftar perintah\n/help - Help`
 
     } else {
       response = `Perintah tidak dikenal. Ketik /bantuan untuk melihat daftar perintah.`

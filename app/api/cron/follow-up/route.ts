@@ -5,8 +5,9 @@ import { sendWhatsAppMessage } from "@/lib/whatsapp"
 export async function POST(req: NextRequest) {
   try {
     // Verify cron secret
-    const authHeader = req.headers.get("authorization")
-    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    const authHeader = req.headers.get("authorization") || ""
+    const expected = `Bearer ${process.env.CRON_SECRET || ""}`
+    if (!authHeader.startsWith("Bearer ") || authHeader !== expected) {
       return new NextResponse("Unauthorized", { status: 401 })
     }
 
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest) {
       })
 
       if (lastMessage?.direction === "INBOUND") {
-        const reply = "Hai! Apakah ada yang bisa kami bantu? Pesan Anda belum dibalas. Mohon tunggu sebentar ya."
+        const reply = "Halo! Kami belum dapat balasan. Ada yang bisa kami bantu? 😊"
         await sendWhatsAppMessage(conversation.customer.phone, reply, conversation.waAccount.accessToken)
 
         await prisma.conversation.update({

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { createHmac } from "crypto"
+import { sendWhatsAppMessage } from "@/lib/whatsapp"
 
 export async function GET(req: NextRequest) {
   const searchParams = req.nextUrl.searchParams
@@ -93,6 +94,57 @@ export async function POST(req: NextRequest) {
         data: { lastMessageAt: new Date() }
       })
     })
+
+    // Check for owner commands (rekap, laporan, summary)
+    const lowerContent = content.toLowerCase().trim()
+    const isCommand = lowerContent === "rekap" || lowerContent === "laporan" || lowerContent === "summary" || lowerContent === "/rekap" || lowerContent === "/laporan" || lowerContent === "/summary"
+
+    if (isCommand && conversation) {
+      // Build today's recap and send back to owner
+      const today = new Date()
+      today.setHours(0, 0, 0, 0)
+      const tomorrow = new Date(today)
+      tomorrow.setDate(tomorrow.getDate() + 1)
+
+      const [todayOrders, todayMessages, todayNewCustomers, openConversations] = await Promise.all([
+        prisma.order.findMany({
+          where: { businessId: waAccount.businessId, createdAt: { gte: today, lt: tomorrow } }
+        }),
+        prisma.message.count({
+          where: { conversation: { businessId: waAccount.businessId }, createdAt: { gte: today, lt: tomorrow } }
+        }),
+        prisma.customer.count({
+          where: { businessId: waAccount.businessId, createdAt: { gte: today, lt: tomorrow } }
+        }),
+        prisma.conversation.count({
+          where: { businessId: waAccount.businessId, status: "open" }
+        })
+      ])
+
+      const totalRevenue = todayOrders
+        .filter(o => o.type === "INCOME")
+        .reduce((sum, o) => sum + (Number(o.amount) || 0), 0)
+
+      const totalExpense = todayOrders
+        .filter(o => o.type === "EXPENSE")
+        .reduce((sum, o) => sum + (Number(o.amount) || 0), 0)
+
+      const recapMessage = `📊 *Rekap Hari Ini - ${today.toLocaleDateString("id-ID")}*\n\n🏪 ${waAccount.businessName || "Bisnis Anda"}\n\n📦 Pesanan: ${todayOrders.length}\n💰 Penjualan: Rp${totalRevenue.toLocaleString("id-ID")}\n💸 Pengeluaran: Rp${totalExpense.toLocaleString("id-ID")}\n\n💬 Pesan: ${todayMessages}\n👥 Pelanggan Baru: ${todayNewCustomers}\n\n🔓 Terbuka: ${openConversations}`
+
+      // Fire-and-forget: send recap back to owner via WhatsApp
+      fetch(`${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/api/owner/command`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from,
+          content: `/rekap`,
+          waAccountId: waAccount.id
+        })
+      }).catch(() => {
+        // Fallback: send directly
+        sendWhatsAppMessage(from, recapMessage, waAccount.accessToken).catch(() => {})
+      })
+    }
 
     return new NextResponse("OK", { status: 200 })
   } catch (error) {

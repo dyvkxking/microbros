@@ -8,8 +8,9 @@ const vertexai = new VertexAI({ project: process.env.GCP_PROJECT_ID || "balas-ai
 export async function POST(req: NextRequest) {
   try {
     // Verify cron secret
-    const authHeader = req.headers.get("authorization")
-    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    const authHeader = req.headers.get("authorization") || ""
+    const expected = `Bearer ${process.env.CRON_SECRET || ""}`
+    if (!authHeader.startsWith("Bearer ") || authHeader !== expected) {
       return new NextResponse("Unauthorized", { status: 401 })
     }
 
