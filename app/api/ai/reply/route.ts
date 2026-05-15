@@ -1,70 +1,45 @@
+// Balas.ai — Customer Response & Order Handling Platform
+// WhatsApp-first AI-powered platform for Indonesian MSMEs
+
 import { NextRequest, NextResponse } from "next/server"
+import { z } from "zod"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { VertexAI } from "@google-cloud/vertexai"
-import { sendWhatsAppMessage } from "@/lib/whatsapp"
+import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { API_VERSION } from "@/lib/api-version"
+import type { Prisma } from "@prisma/client"
+import { logger } from "@/lib/logger"
 
-const vertexai = new VertexAI({
-  project: process.env.GCP_PROJECT_ID || "balas-ai",
-  location: "asia-southeast1"
+const ReplySchema = z.object({
+  messageId: z.string().min(1),
 })
 
-const AUTO_REPLY_PROMPT = `Kamu adalah AI customer service untuk Balas.ai - platform response WhatsApp UMKM Indonesia.
-
-Nama bisnis: {businessName}
-Tone: {tone} (friendly/formal/casual)
-SOP: {sopContext}
-
-Aturan:
-- Balas dalam Bahasa Indonesia yang natural, bukan template
-- Jangan terlalu formal, sound like manusia
-- Kalau tidak tahu produk, bilang "Sebentar kami cek dulu ya"
-- Kalau ORDER, arahkan ke follow up dengan manusia
-- Maksimal 160 karakter per pesan (batas WA)
-
-Konteks percakapan:
-{conversationHistory}
-
-Pesan customer: "{messageContent}"
-
-Balas:`
-
-async function getConversationHistory(conversationId: string, limit = 5): Promise<string> {
-  const messages = await prisma.message.findMany({
-    where: { conversationId },
-    orderBy: { createdAt: "desc" },
-    take: limit,
-    select: { content: true, direction: true }
-  })
-  return messages
-    .reverse()
-    .map((m) => `${m.direction === "INBOUND" ? "Customer" : "Bot"}: ${m.content}`)
-    .join("\n")
-}
-
-async function getBusinessContext(businessId: string) {
-  const config = await prisma.aIAutoReplyConfig.findUnique({
-    where: { businessId }
-  })
-  const business = await prisma.business.findUnique({
-    where: { id: businessId }
-  })
-  const products = await prisma.product.findMany({
-    where: { businessId },
-    take: 10,
-    select: { name: true, price: true, qty: true }
-  })
-  return { config, business, products }
-}
-
 export async function POST(req: NextRequest) {
+  // Rate limiting
+  const rateLimitKey = getRateLimitKey(req, "reply-post")
+  const { success, remaining, reset } = rateLimit(rateLimitKey, 50, 60000)
+  if (!success) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
+      { status: 429, headers: { "X-RateLimit-Remaining": String(remaining), "X-RateLimit-Reset": String(reset), "X-API-Version": API_VERSION } }
+    )
+  }
+
   try {
     const session = await auth()
     if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
-    const { messageId } = await req.json()
+    const parsed = ReplySchema.safeParse(await req.json())
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid request", code: "VALIDATION_ERROR", details: parsed.error.flatten() },
+        { status: 400 }
+      )
+    }
+
+    const { messageId } = parsed.data
 
     const message = await prisma.message.findUnique({
       where: { id: messageId },
@@ -72,18 +47,72 @@ export async function POST(req: NextRequest) {
     })
 
     if (!message) {
-      return NextResponse.json({ error: "Message not found" }, { status: 404 })
+      return NextResponse.json({ error: "Message not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
-const userBusinessId = (session.user as { businessId?: string })?.businessId
-    if (!userBusinessId) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    const userBusinessId = (session.user as { businessId?: string })?.businessId
+    if (!userBusinessId) return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     if (message.conversation.businessId !== userBusinessId) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+      return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
     // Skip if already replied by AI or by staff
     if (message.aiReplyUsed || message.repliedBy) {
       return NextResponse.json({ alreadyReplied: true })
+    }
+
+    const { VertexAI } = await import("@google-cloud/vertexai")
+    const vertexai = new VertexAI({
+      project: process.env.GCP_PROJECT_ID || "balas-ai",
+      location: "asia-southeast1"
+    })
+
+    const AUTO_REPLY_PROMPT = `Kamu adalah AI customer service untuk Balas.ai - platform response WhatsApp UMKM Indonesia.
+
+    Nama bisnis: {businessName}
+    Tone: {tone} (friendly/formal/casual)
+    SOP: {sopContext}
+
+    Aturan:
+    - Balas dalam Bahasa Indonesia yang natural, bukan template
+    - Jangan terlalu formal, sound like manusia
+    - Kalau tidak tahu produk, bilang "Sebentar kami cek dulu ya"
+    - Kalau ORDER, arahkan ke follow up dengan manusia
+    - Maksimal 160 karakter per pesan (batas WA)
+
+    Konteks percakapan:
+    {conversationHistory}
+
+    Pesan customer: "{messageContent}"
+
+    Balas:`
+
+    async function getConversationHistory(conversationId: string, limit = 5): Promise<string> {
+      const messages = await prisma.message.findMany({
+        where: { conversationId },
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        select: { content: true, direction: true }
+      })
+      return messages
+        .reverse()
+        .map((m) => `${m.direction === "INBOUND" ? "Customer" : "Bot"}: ${m.content}`)
+        .join("\n")
+    }
+
+    async function getBusinessContext(businessId: string) {
+      const config = await prisma.aIAutoReplyConfig.findUnique({
+        where: { businessId }
+      })
+      const business = await prisma.business.findUnique({
+        where: { id: businessId }
+      })
+      const products = await prisma.product.findMany({
+        where: { businessId },
+        take: 10,
+        select: { name: true, price: true, qty: true }
+      })
+      return { config, business, products }
     }
 
     // Get business context
@@ -134,12 +163,14 @@ const userBusinessId = (session.user as { businessId?: string })?.businessId
       result.response?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || ""
 
     if (!aiReply) {
-      return NextResponse.json({ error: "No reply generated" }, { status: 500 })
+      return NextResponse.json({ error: "No reply generated", code: "AI_ERROR" }, { status: 500 })
     }
 
     if (!message.fromNumber) {
-      return NextResponse.json({ error: "Message has no fromNumber" }, { status: 400 })
+      return NextResponse.json({ error: "Message has no fromNumber", code: "INVALID_MESSAGE" }, { status: 400 })
     }
+
+    const { sendWhatsAppMessage } = await import("@/lib/whatsapp")
 
     // Send via WhatsApp
     const sent = await sendWhatsAppMessage(
@@ -171,20 +202,29 @@ const userBusinessId = (session.user as { businessId?: string })?.businessId
     return NextResponse.json({ success: true, reply: aiReply })
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error))
-    console.error("Auto-reply error:", err.message)
-    return NextResponse.json({ error: "Failed to generate reply" }, { status: 500 })
+    logger.error("Auto-reply error", { error: err.message })
+    return NextResponse.json({ error: "Failed to generate reply", code: "INTERNAL_ERROR" }, { status: 500 })
   }
 }
 
 // GET endpoint to trigger auto-reply for all pending messages
 export async function GET(req: NextRequest) {
+  const rateLimitKey = getRateLimitKey(req, "reply-get")
+  const { success, remaining, reset } = rateLimit(rateLimitKey, 10, 60000)
+  if (!success) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
+      { status: 429, headers: { "X-RateLimit-Remaining": String(remaining), "X-RateLimit-Reset": String(reset), "X-API-Version": API_VERSION } }
+    )
+  }
+
   try {
     const session = await auth()
     if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
-const businessId = (session.user as { businessId?: string })?.businessId || ""
+    const businessId = (session.user as { businessId?: string })?.businessId || ""
 
     // Find messages that need auto-reply scoped to business
     const pendingMessages = await prisma.message.findMany({
@@ -209,14 +249,14 @@ const businessId = (session.user as { businessId?: string })?.businessId || ""
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ messageId: msg.id })
         }
-      ).catch(err => console.error("Auto-reply trigger failed:", err))
+      ).catch(err => logger.error("Auto-reply trigger failed", { error: err instanceof Error ? err.message : String(err) }))
       results.push(msg.id)
     }
 
     return NextResponse.json({ processed: results.length, messageIds: results })
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error))
-    console.error("Auto-reply GET error:", err.message)
-    return NextResponse.json({ error: "Failed to process messages" }, { status: 500 })
+    logger.error("Auto-reply GET error", { error: err.message })
+    return NextResponse.json({ error: "Failed to process messages", code: "INTERNAL_ERROR" }, { status: 500 })
   }
 }

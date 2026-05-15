@@ -1,8 +1,18 @@
 import { NextRequest, NextResponse } from "next/server"
+import { z } from "zod"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { API_VERSION } from "@/lib/api-version"
 import type { Prisma } from "@prisma/client"
 import { sendWhatsAppMessage } from "@/lib/whatsapp"
+import { logger } from "@/lib/logger"
+
+const EscalateSchema = z.object({
+  conversationId: z.string().min(1),
+  messageId: z.string().optional(),
+  reason: z.string().optional(),
+})
 
 interface EscalationRule {
   id: string
@@ -77,13 +87,31 @@ function buildEscalationMessage(conversation: ConversationForEscalation, message
 }
 
 export async function POST(req: NextRequest) {
+  // Rate limiting
+  const rateLimitKey = getRateLimitKey(req, "escalate-post")
+  const { success, remaining, reset } = rateLimit(rateLimitKey, 30, 60000)
+  if (!success) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
+      { status: 429, headers: { "X-RateLimit-Remaining": String(remaining), "X-RateLimit-Reset": String(reset), "X-API-Version": API_VERSION } }
+    )
+  }
+
   try {
     const session = await auth()
     if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
-    const { conversationId, messageId, reason } = await req.json()
+    const parsed = EscalateSchema.safeParse(await req.json())
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid request", code: "VALIDATION_ERROR", details: parsed.error.flatten() },
+        { status: 400 }
+      )
+    }
+
+    const { conversationId, messageId, reason } = parsed.data
 
     const conversation = await prisma.conversation.findUnique({
       where: { id: conversationId },
@@ -95,13 +123,13 @@ export async function POST(req: NextRequest) {
     })
 
     if (!conversation) {
-      return NextResponse.json({ error: "Conversation not found" }, { status: 404 })
+      return NextResponse.json({ error: "Conversation not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
-const userBusinessId = (session.user as { businessId?: string })?.businessId
-    if (!userBusinessId) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    const userBusinessId = (session.user as { businessId?: string })?.businessId
+    if (!userBusinessId) return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     if (conversation.businessId !== userBusinessId) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+      return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
     const message = messageId
@@ -112,14 +140,14 @@ const userBusinessId = (session.user as { businessId?: string })?.businessId
         })
 
     if (!message) {
-      return NextResponse.json({ error: "Message not found" }, { status: 404 })
+      return NextResponse.json({ error: "Message not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
     // Get escalation config
     const { config, owner } = await getEscalationConfig(conversation.businessId)
 
     if (!owner) {
-      console.error("Escalation error: No owner found")
+      logger.error("Escalation error: No owner found", {})
       return NextResponse.json({ noOwner: true })
     }
 
@@ -145,7 +173,7 @@ const userBusinessId = (session.user as { businessId?: string })?.businessId
     })
 
     // Create escalation log (optional future: EscalationLog model)
-    console.error("Escalation sent:", { sentAt: new Date().toISOString() })
+    logger.error("Escalation sent", { sentAt: new Date().toISOString() })
 
     return NextResponse.json({
       success: true,
@@ -154,7 +182,7 @@ const userBusinessId = (session.user as { businessId?: string })?.businessId
 
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error))
-    console.error("Escalation error:", { error: err.message })
-    return NextResponse.json({ error: "Failed to escalate conversation" }, { status: 500 })
+    logger.error("Escalation error", { error: err.message })
+    return NextResponse.json({ error: "Failed to escalate conversation", code: "INTERNAL_ERROR" }, { status: 500 })
   }
 }

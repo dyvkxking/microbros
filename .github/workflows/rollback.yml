@@ -1,0 +1,25 @@
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      deployment_url:
+        description: 'URL of the deployment to promote'
+        required: true
+        type: string
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rollback to previous deployment
+        run: |
+          echo "Rolling back to: ${{ inputs.deployment_url }}"
+          # In Vercel, promote a specific deployment to production
+          # Use Vercel CLI for programmatic rollback
+          npm install -g vercel
+          vercel alias ${{ inputs.deployment_url }} microbros.vercel.app --force
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}

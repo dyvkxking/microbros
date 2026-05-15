@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { VertexAI } from "@google-cloud/vertexai"
 import { sendWhatsAppMessage } from "@/lib/whatsapp"
+import { logger } from "@/lib/logger"
 
 const vertexai = new VertexAI({ project: process.env.GCP_PROJECT_ID || "balas-ai", location: "asia-southeast1" })
 
@@ -72,7 +73,7 @@ Jika angka-angka rendah (sepi), jelaskan kemungkinan penyebab dan saran perbaika
 
       insightText = insightResult.response.candidates?.[0]?.content?.parts?.[0]?.text || ""
     } catch (aiError) {
-      console.error("AI insight generation error:", aiError)
+      logger.error("AI insight generation error", { error: aiError instanceof Error ? aiError.message : String(aiError) })
       // Fallback insight
       if (todayOrders.length < 3 && todayMessages < 5) {
         insightText = "Hari ini terlihat sepi. Coba promosikan produk di WA story atau perluas jam operasional."
@@ -110,7 +111,7 @@ Jika angka-angka rendah (sepi), jelaskan kemungkinan penyebab dan saran perbaika
 
     return NextResponse.json({ success: true, summary })
   } catch (error) {
-    console.error("POST /api/cron/ai-insight error:", error)
+    logger.error("POST /api/cron/ai-insight error", { error: error instanceof Error ? error.message : String(error) })
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }

@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
+import { z } from "zod"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { VertexAI } from "@google-cloud/vertexai"
+import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { API_VERSION } from "@/lib/api-version"
+import { logger } from "@/lib/logger"
 
-const vertexai = new VertexAI({
-  project: process.env.GCP_PROJECT_ID || "balas-ai",
-  location: "asia-southeast1",
+const ClassifySchema = z.object({
+  messageId: z.string().min(1),
 })
 
 const VALID_INTENTS = ["ORDER", "PRODUCT_INQUIRY", "COMPLAINT", "FOLLOW_UP", "GENERAL"] as const
@@ -26,30 +28,44 @@ Balas dengan JSON saja (tanpa markdown, tanpa penjelasan lain):
 Pesan: "{content}"`
 
 export async function POST(req: NextRequest) {
+  // Rate limiting
+  const rateLimitKey = getRateLimitKey(req, "classify-post")
+  const { success, remaining, reset } = rateLimit(rateLimitKey, 50, 60000)
+  if (!success) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
+      { status: 429, headers: { "X-RateLimit-Remaining": String(remaining), "X-RateLimit-Reset": String(reset), "X-API-Version": API_VERSION } }
+    )
+  }
+
   try {
     const session = await auth()
     if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
-    const { messageId } = await req.json()
-
-    if (!messageId) {
-      return NextResponse.json({ error: "messageId is required" }, { status: 400 })
+    const parsed = ClassifySchema.safeParse(await req.json())
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid request", code: "VALIDATION_ERROR", details: parsed.error.flatten() },
+        { status: 400 }
+      )
     }
+
+    const { messageId } = parsed.data
 
     const message = await prisma.message.findUnique({
       where: { id: messageId },
       include: { conversation: { select: { businessId: true } } }
     })
     if (!message) {
-      return NextResponse.json({ error: "Message not found" }, { status: 404 })
+      return NextResponse.json({ error: "Message not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
     const userBusinessId = (session.user as { businessId?: string })?.businessId
-    if (!userBusinessId) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    if (!userBusinessId) return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     if (message.conversation.businessId !== userBusinessId) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+      return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
     // Skip if already classified
@@ -57,6 +73,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ intent: message.intent, alreadyClassified: true })
     }
 
+    const { VertexAI } = await import("@google-cloud/vertexai")
+    const vertexai = new VertexAI({
+      project: process.env.GCP_PROJECT_ID || "balas-ai",
+      location: "asia-southeast1",
+    })
     const model = vertexai.getGenerativeModel({
       model: "gemini-2.0-flash",
       systemInstruction: "Kamu classifier pesan WhatsApp. ответ dalam JSON saja, tanpa markdown code block.",
@@ -78,20 +99,20 @@ export async function POST(req: NextRequest) {
       result.response?.candidates?.[0]?.content?.parts?.[0]?.text
 
     if (!responseText) {
-      return NextResponse.json({ error: "No response from Gemini" }, { status: 500 })
+      return NextResponse.json({ error: "No response from Gemini", code: "AI_ERROR" }, { status: 500 })
     }
 
-    let parsed: { intent: string; confidence: number; reasoning: string }
+    let parsed_result: { intent: string; confidence: number; reasoning: string }
     try {
-      parsed = JSON.parse(responseText)
+      parsed_result = JSON.parse(responseText)
     } catch {
-      return NextResponse.json({ error: "Invalid JSON from Gemini" }, { status: 500 })
+      return NextResponse.json({ error: "Invalid JSON from Gemini", code: "AI_PARSE_ERROR" }, { status: 500 })
     }
 
     // Validate intent
-    if (!VALID_INTENTS.includes(parsed.intent as Intent)) {
+    if (!VALID_INTENTS.includes(parsed_result.intent as Intent)) {
       return NextResponse.json(
-        { error: `Invalid intent: ${parsed.intent}` },
+        { error: `Invalid intent: ${parsed_result.intent}`, code: "INVALID_INTENT" },
         { status: 500 }
       )
     }
@@ -100,15 +121,15 @@ export async function POST(req: NextRequest) {
     await prisma.message.update({
       where: { id: messageId },
       data: {
-        intent: parsed.intent as Intent,
-        intentConfidence: parsed.confidence,
+        intent: parsed_result.intent as Intent,
+        intentConfidence: parsed_result.confidence,
       },
     })
 
     const nextAuthUrl = process.env.NEXTAUTH_URL || "http://localhost:3000"
 
     // COMPLAINT → escalate conversation + call escalation endpoint
-    if (parsed.intent === "COMPLAINT") {
+    if (parsed_result.intent === "COMPLAINT") {
       await prisma.conversation.update({
         where: { id: message.conversationId },
         data: { status: "escalated" },
@@ -122,37 +143,46 @@ export async function POST(req: NextRequest) {
           messageId,
           reason: "COMPLAINT intent classified",
         }),
-      }).catch((err) => console.error("Escalation trigger failed:", err))
+      }).catch((err) => logger.error("Escalation trigger failed", { error: err instanceof Error ? err.message : String(err) }))
     }
 
     // ORDER → trigger order extraction
-    if (parsed.intent === "ORDER") {
+    if (parsed_result.intent === "ORDER") {
       fetch(`${nextAuthUrl}/api/ai/extract-order`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messageId }),
-      }).catch((err) => console.error("Order extraction trigger failed:", err))
+      }).catch((err) => logger.error("Order extraction trigger failed", { error: err instanceof Error ? err.message : String(err) }))
     }
 
     return NextResponse.json({
       success: true,
-      intent: parsed.intent,
-      confidence: parsed.confidence,
-      reasoning: parsed.reasoning,
+      intent: parsed_result.intent,
+      confidence: parsed_result.confidence,
+      reasoning: parsed_result.reasoning,
     })
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error))
-    console.error("Classification error:", err.message)
-    return NextResponse.json({ error: "Failed to classify message" }, { status: 500 })
+    logger.error("Classification error", { error: err.message })
+    return NextResponse.json({ error: "Failed to classify message", code: "INTERNAL_ERROR" }, { status: 500 })
   }
 }
 
 // GET: reprocess all unclassified messages
 export async function GET(req: NextRequest) {
+  const rateLimitKey = getRateLimitKey(req, "classify-get")
+  const { success, remaining, reset } = rateLimit(rateLimitKey, 20, 60000)
+  if (!success) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
+      { status: 429, headers: { "X-RateLimit-Remaining": String(remaining), "X-RateLimit-Reset": String(reset), "X-API-Version": API_VERSION } }
+    )
+  }
+
   try {
     const session = await auth()
     if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
     const { searchParams } = new URL(req.url)
@@ -181,6 +211,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: true, processed: 0, total, message: "No unclassified messages found" })
     }
 
+    const { VertexAI } = await import("@google-cloud/vertexai")
+    const vertexai = new VertexAI({
+      project: process.env.GCP_PROJECT_ID || "balas-ai",
+      location: "asia-southeast1",
+    })
     const model = vertexai.getGenerativeModel({
       model: "gemini-2.0-flash",
       systemInstruction: "Kamu classifier pesan WhatsApp. ответ dalam JSON saja, tanpa markdown code block.",
@@ -211,23 +246,23 @@ export async function GET(req: NextRequest) {
           continue
         }
 
-        const parsed = JSON.parse(responseText)
+        const parsed_result = JSON.parse(responseText)
 
-        if (!parsed || !VALID_INTENTS.includes(parsed.intent as Intent)) {
-          results.push({ messageId: message.id, intent: "", confidence: 0, error: `Invalid intent: ${parsed?.intent}` })
+        if (!parsed_result || !VALID_INTENTS.includes(parsed_result.intent as Intent)) {
+          results.push({ messageId: message.id, intent: "", confidence: 0, error: `Invalid intent: ${parsed_result?.intent}` })
           continue
         }
 
         await prisma.message.update({
           where: { id: message.id },
           data: {
-            intent: parsed.intent as Intent,
-            intentConfidence: parsed.confidence,
+            intent: parsed_result.intent as Intent,
+            intentConfidence: parsed_result.confidence,
           },
         })
 
         // Trigger side effects
-        if (parsed.intent === "COMPLAINT") {
+        if (parsed_result.intent === "COMPLAINT") {
           await prisma.conversation.update({
             where: { id: message.conversationId },
             data: { status: "escalated" },
@@ -240,18 +275,18 @@ export async function GET(req: NextRequest) {
               messageId: message.id,
               reason: "COMPLAINT intent classified (batch)",
             }),
-          }).catch(console.error)
+          }).catch((err) => logger.error("Escalation trigger failed", { error: err instanceof Error ? err.message : String(err) }))
         }
 
-        if (parsed.intent === "ORDER") {
+        if (parsed_result.intent === "ORDER") {
           fetch(`${nextAuthUrl}/api/ai/extract-order`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ messageId: message.id }),
-          }).catch(console.error)
+          }).catch((err) => logger.error("Order extraction trigger failed", { error: err instanceof Error ? err.message : String(err) }))
         }
 
-        results.push({ messageId: message.id, intent: parsed.intent, confidence: parsed.confidence })
+        results.push({ messageId: message.id, intent: parsed_result.intent, confidence: parsed_result.confidence })
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : "Unknown error"
         results.push({ messageId: message.id, intent: "", confidence: 0, error: errMsg })
@@ -269,7 +304,7 @@ export async function GET(req: NextRequest) {
     })
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error))
-    console.error("Batch classification error:", err.message)
-    return NextResponse.json({ error: "Failed to classify messages" }, { status: 500 })
+    logger.error("Batch classification error", { error: err.message })
+    return NextResponse.json({ error: "Failed to classify messages", code: "INTERNAL_ERROR" }, { status: 500 })
   }
 }

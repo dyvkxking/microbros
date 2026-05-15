@@ -1,12 +1,42 @@
 import { NextRequest, NextResponse } from "next/server"
+import { z } from "zod"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { API_VERSION } from "@/lib/api-version"
+import type { Prisma } from "@prisma/client"
+
+const CreateOrderSchema = z.object({
+  conversationId: z.string().min(1),
+  customerId: z.string().min(1),
+  amount: z.number().positive(),
+  category: z.string().min(1),
+  description: z.string().optional(),
+  items: z.record(z.string(), z.unknown()).optional(),
+})
 
 export async function GET(req: NextRequest) {
+  // Rate limiting for list endpoint
+  const rateLimitKey = getRateLimitKey(req, "orders-get")
+  const { success, remaining, reset } = rateLimit(rateLimitKey, 200, 60000)
+  const headers = {
+    "X-RateLimit-Limit": "200",
+    "X-RateLimit-Remaining": String(remaining),
+    "X-RateLimit-Reset": String(reset),
+    "X-API-Version": API_VERSION,
+  }
+
+  if (!success) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
+      { status: 429, headers }
+    )
+  }
+
   try {
     const session = await auth()
     if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
     const { searchParams } = new URL(req.url)
@@ -15,7 +45,7 @@ export async function GET(req: NextRequest) {
     const limit = Math.min(parseInt(searchParams.get("limit") || "200") || 200, 200)
     const offset = Math.max(parseInt(searchParams.get("offset") || "0") || 0, 0)
 
-const businessId = (session.user as { businessId?: string })?.businessId || ""
+    const businessId = (session.user as { businessId?: string })?.businessId || ""
 
     const where: Record<string, unknown> = { businessId }
     if (customerId) where.customerId = customerId
@@ -29,31 +59,42 @@ const businessId = (session.user as { businessId?: string })?.businessId || ""
       skip: offset
     })
 
-    return NextResponse.json({ orders })
-  } catch (error: any) {
-    console.error("Orders GET error:", error)
-    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 })
+    return NextResponse.json({ orders }, { headers })
+  } catch (error: unknown) {
+    const err = error instanceof Error ? error : new Error(String(error))
+    console.error("Orders GET error:", err.message)
+    return NextResponse.json({ error: "Failed to fetch orders", code: "INTERNAL_ERROR" }, { status: 500 })
   }
 }
 
 export async function POST(req: NextRequest) {
+  // Rate limiting
+  const rateLimitKey = getRateLimitKey(req, "orders-post")
+  const { success, remaining, reset } = rateLimit(rateLimitKey, 50, 60000)
+  if (!success) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
+      { status: 429, headers: { "X-RateLimit-Remaining": String(remaining), "X-RateLimit-Reset": String(reset), "X-API-Version": API_VERSION } }
+    )
+  }
+
   try {
     const session = await auth()
     if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
-    const { conversationId, customerId, amount, category, description, items } = await req.json()
-
-    if (!conversationId || !customerId || !amount || !category) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
+    const parsed = CreateOrderSchema.safeParse(await req.json())
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid request", code: "VALIDATION_ERROR", details: parsed.error.flatten() },
+        { status: 400 }
+      )
     }
 
-    if (typeof amount !== "number" || amount <= 0) {
-      return NextResponse.json({ error: "Invalid amount: must be a positive number" }, { status: 400 })
-    }
+    const { conversationId, customerId, amount, category, description, items } = parsed.data
 
-const businessId = (session.user as { businessId?: string })?.businessId || ""
+    const businessId = (session.user as { businessId?: string })?.businessId || ""
 
     // Verify conversation belongs to user's business
     const conversation = await prisma.conversation.findUnique({
@@ -62,11 +103,11 @@ const businessId = (session.user as { businessId?: string })?.businessId || ""
     })
 
     if (!conversation) {
-      return NextResponse.json({ error: "Conversation not found" }, { status: 404 })
+      return NextResponse.json({ error: "Conversation not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
     if (conversation.businessId !== businessId) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+      return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
     // Verify customer belongs to user's business
@@ -76,11 +117,11 @@ const businessId = (session.user as { businessId?: string })?.businessId || ""
     })
 
     if (!customer) {
-      return NextResponse.json({ error: "Customer not found" }, { status: 404 })
+      return NextResponse.json({ error: "Customer not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
     if (customer.businessId !== businessId) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+      return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
     const order = await prisma.order.create({
@@ -92,14 +133,15 @@ const businessId = (session.user as { businessId?: string })?.businessId || ""
         amount,
         category,
         description,
-        items,
+        items: (items ?? undefined) as Prisma.InputJsonValue | undefined,
         paymentStatus: "recorded"
       }
     })
 
     return NextResponse.json({ order }, { status: 201 })
-  } catch (error: any) {
-    console.error("Orders POST error:", error)
-    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 })
+  } catch (error: unknown) {
+    const err = error instanceof Error ? error : new Error(String(error))
+    console.error("Orders POST error:", err.message)
+    return NextResponse.json({ error: "Failed to create order", code: "INTERNAL_ERROR" }, { status: 500 })
   }
 }

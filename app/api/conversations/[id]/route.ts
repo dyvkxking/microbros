@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from "next/server"
+import { z } from "zod"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { API_VERSION } from "@/lib/api-version"
+
+const UpdateConversationSchema = z.object({
+  status: z.string().optional(),
+  assigneeId: z.string().nullable().optional(),
+})
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const session = await auth()
     if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
     const { id } = await params
@@ -33,45 +41,65 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     })
 
     if (!conversation) {
-      return NextResponse.json({ error: "Conversation not found" }, { status: 404 })
+      return NextResponse.json({ error: "Conversation not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
-const userBusinessId = (session.user as { businessId?: string })?.businessId
-    if (!userBusinessId) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    const userBusinessId = (session.user as { businessId?: string })?.businessId
+    if (!userBusinessId) return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     if (conversation.businessId !== userBusinessId) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+      return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
     return NextResponse.json({ conversation })
-  } catch (error: any) {
-    console.error("Conversation GET error:", error)
-    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 })
+  } catch (error: unknown) {
+    const err = error instanceof Error ? error : new Error(String(error))
+    console.error("Conversation GET error:", err.message)
+    return NextResponse.json({ error: "Failed to fetch conversation", code: "INTERNAL_ERROR" }, { status: 500 })
   }
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  // Rate limiting
+  const rateLimitKey = getRateLimitKey(req, "conversations-patch")
+  const { success, remaining, reset } = rateLimit(rateLimitKey, 50, 60000)
+  if (!success) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
+      { status: 429, headers: { "X-RateLimit-Remaining": String(remaining), "X-RateLimit-Reset": String(reset), "X-API-Version": API_VERSION } }
+    )
+  }
+
   try {
     const session = await auth()
     if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
     const { id } = await params
-    const { status, assigneeId } = await req.json()
+
+    const parsed = UpdateConversationSchema.safeParse(await req.json())
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid request", code: "VALIDATION_ERROR", details: parsed.error.flatten() },
+        { status: 400 }
+      )
+    }
+
+    const { status, assigneeId } = parsed.data
 
     const conversation = await prisma.conversation.findUnique({ where: { id } })
     if (!conversation) {
-      return NextResponse.json({ error: "Conversation not found" }, { status: 404 })
+      return NextResponse.json({ error: "Conversation not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
-const userBusinessId = (session.user as { businessId?: string })?.businessId
-    if (!userBusinessId) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    const userBusinessId = (session.user as { businessId?: string })?.businessId
+    if (!userBusinessId) return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     if (conversation.businessId !== userBusinessId) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+      return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
     const updateData: Record<string, unknown> = {}
-    if (status) updateData.status = status
+    if (status !== undefined) updateData.status = status
     if (assigneeId !== undefined) updateData.assigneeId = assigneeId
 
     const updated = await prisma.conversation.update({
@@ -80,8 +108,9 @@ const userBusinessId = (session.user as { businessId?: string })?.businessId
     })
 
     return NextResponse.json({ conversation: updated })
-  } catch (error: any) {
-    console.error("Conversation PATCH error:", error)
-    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 })
+  } catch (error: unknown) {
+    const err = error instanceof Error ? error : new Error(String(error))
+    console.error("Conversation PATCH error:", err.message)
+    return NextResponse.json({ error: "Failed to update conversation", code: "INTERNAL_ERROR" }, { status: 500 })
   }
 }

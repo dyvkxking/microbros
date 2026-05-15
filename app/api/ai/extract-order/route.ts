@@ -1,15 +1,14 @@
-// Balas.ai — Customer Response & Order Handling Platform
-// WhatsApp-first AI-powered platform for Indonesian MSMEs
-
 import { NextRequest, NextResponse } from "next/server"
+import { z } from "zod"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { API_VERSION } from "@/lib/api-version"
 import type { Prisma } from "@prisma/client"
-import { VertexAI } from "@google-cloud/vertexai"
+import { logger } from "@/lib/logger"
 
-const vertexai = new VertexAI({
-  project: process.env.GCP_PROJECT_ID || "balas-ai",
-  location: "asia-southeast1"
+const ExtractOrderSchema = z.object({
+  messageId: z.string().min(1),
 })
 
 const EXTRACTION_PROMPT = `Kamu adalah AI order extractor untuk Balas.ai - platform customer response WhatsApp UMKM Indonesia.
@@ -44,13 +43,31 @@ async function getProductList(businessId: string): Promise<string> {
 }
 
 export async function POST(req: NextRequest) {
+  // Rate limiting
+  const rateLimitKey = getRateLimitKey(req, "extract-order-post")
+  const { success, remaining, reset } = rateLimit(rateLimitKey, 30, 60000)
+  if (!success) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
+      { status: 429, headers: { "X-RateLimit-Remaining": String(remaining), "X-RateLimit-Reset": String(reset), "X-API-Version": API_VERSION } }
+    )
+  }
+
   try {
     const session = await auth()
     if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
-    const { messageId } = await req.json()
+    const parsed = ExtractOrderSchema.safeParse(await req.json())
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid request", code: "VALIDATION_ERROR", details: parsed.error.flatten() },
+        { status: 400 }
+      )
+    }
+
+    const { messageId } = parsed.data
 
     const message = await prisma.message.findUnique({
       where: { id: messageId },
@@ -58,13 +75,13 @@ export async function POST(req: NextRequest) {
     })
 
     if (!message) {
-      return NextResponse.json({ error: "Message not found" }, { status: 404 })
+      return NextResponse.json({ error: "Message not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
-const userBusinessId = (session.user as { businessId?: string })?.businessId
-    if (!userBusinessId) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    const userBusinessId = (session.user as { businessId?: string })?.businessId
+    if (!userBusinessId) return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     if (message.conversation.businessId !== userBusinessId) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+      return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
     // Check if order already exists for this conversation
@@ -80,6 +97,11 @@ const userBusinessId = (session.user as { businessId?: string })?.businessId
     const productList = await getProductList(message.conversation.businessId)
 
     // Extract order using Gemini
+    const { VertexAI } = await import("@google-cloud/vertexai")
+    const vertexai = new VertexAI({
+      project: process.env.GCP_PROJECT_ID || "balas-ai",
+      location: "asia-southeast1"
+    })
     const model = vertexai.getGenerativeModel({
       model: "gemini-2.0-flash",
     })
@@ -95,15 +117,15 @@ const userBusinessId = (session.user as { businessId?: string })?.businessId
     const responseText = result.response?.candidates?.[0]?.content?.parts?.[0]?.text
 
     if (!responseText) {
-      return NextResponse.json({ error: "No response from Gemini" }, { status: 500 })
+      return NextResponse.json({ error: "No response from Gemini", code: "AI_ERROR" }, { status: 500 })
     }
 
     let extracted: { items: unknown[]; total: number; notes?: string; confidence: number }
     try {
       extracted = JSON.parse(responseText)
     } catch (parseError) {
-      console.error("Failed to parse Gemini response:", parseError)
-      return NextResponse.json({ error: "Failed to parse Gemini response" }, { status: 500 })
+      logger.error("Failed to parse Gemini response", { error: parseError instanceof Error ? parseError.message : String(parseError) })
+      return NextResponse.json({ error: "Failed to parse Gemini response", code: "AI_PARSE_ERROR" }, { status: 500 })
     }
 
     // Only create order if we have items
@@ -122,9 +144,6 @@ const userBusinessId = (session.user as { businessId?: string })?.businessId
         }
       })
 
-      // Notify customer via AI reply that order was recorded
-      // (trigger auto-reply if not already done)
-
       return NextResponse.json({
         success: true,
         orderId: order.id,
@@ -141,20 +160,29 @@ const userBusinessId = (session.user as { businessId?: string })?.businessId
 
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error))
-    console.error("Order extraction error:", { error: err.message })
-    return NextResponse.json({ error: "Failed to extract order" }, { status: 500 })
+    logger.error("Order extraction error", { error: err.message })
+    return NextResponse.json({ error: "Failed to extract order", code: "INTERNAL_ERROR" }, { status: 500 })
   }
 }
 
 // GET - trigger extraction for all ORDER-classified messages that haven't been extracted
 export async function GET(req: NextRequest) {
+  const rateLimitKey = getRateLimitKey(req, "extract-order-get")
+  const { success, remaining, reset } = rateLimit(rateLimitKey, 10, 60000)
+  if (!success) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
+      { status: 429, headers: { "X-RateLimit-Remaining": String(remaining), "X-RateLimit-Reset": String(reset), "X-API-Version": API_VERSION } }
+    )
+  }
+
   try {
     const session = await auth()
     if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
-const businessId = (session.user as { businessId?: string })?.businessId || ""
+    const businessId = (session.user as { businessId?: string })?.businessId || ""
 
     // Find messages with ORDER intent that haven't been processed, scoped to business
     const pendingMessages = await prisma.message.findMany({
@@ -188,7 +216,7 @@ const businessId = (session.user as { businessId?: string })?.businessId || ""
     return NextResponse.json({ processed: results.length, messageIds: results })
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error))
-    console.error("Order extraction GET error:", err.message)
-    return NextResponse.json({ error: "Failed to process messages" }, { status: 500 })
+    logger.error("Order extraction GET error", { error: err.message })
+    return NextResponse.json({ error: "Failed to process messages", code: "INTERNAL_ERROR" }, { status: 500 })
   }
 }

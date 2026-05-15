@@ -1,30 +1,53 @@
 import { NextRequest, NextResponse } from "next/server"
+import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { VertexAI } from "@google-cloud/vertexai"
 import { sendWhatsAppMessage } from "@/lib/whatsapp"
 import { auth } from "@/auth"
+import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { API_VERSION } from "@/lib/api-version"
+
+const OwnerCommandSchema = z.object({
+  from: z.string().min(1),
+  content: z.string().min(1),
+  waAccountId: z.string().optional(),
+})
 
 const vertexai = new VertexAI({ project: process.env.GCP_PROJECT_ID || "balas-ai", location: "asia-southeast1" })
 
 export async function POST(req: NextRequest) {
+  // Rate limiting
+  const rateLimitKey = getRateLimitKey(req, "owner-command-post")
+  const { success, remaining, reset } = rateLimit(rateLimitKey, 30, 60000)
+  if (!success) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
+      { status: 429, headers: { "X-RateLimit-Remaining": String(remaining), "X-RateLimit-Reset": String(reset), "X-API-Version": API_VERSION } }
+    )
+  }
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
-    const { from, content, waAccountId } = await req.json()
-
-    if (!from || !content) {
-      return NextResponse.json({ error: "from and content are required" }, { status: 400 })
+    const parsed = OwnerCommandSchema.safeParse(await req.json())
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid request", code: "VALIDATION_ERROR", details: parsed.error.flatten() },
+        { status: 400 }
+      )
     }
+
+    const { from, content, waAccountId } = parsed.data
 
     // Normalize command - strip leading slash, lowercase
     const rawCmd = content.toLowerCase().trim()
     const command = rawCmd.startsWith("/") ? rawCmd : `/${rawCmd}`
 
     if (!command.startsWith("/")) {
-      return NextResponse.json({ error: "Not a command" }, { status: 400 })
+      return NextResponse.json({ error: "Not a command", code: "INVALID_COMMAND" }, { status: 400 })
     }
 
     const account = waAccountId
@@ -32,7 +55,7 @@ export async function POST(req: NextRequest) {
       : await prisma.whatsAppAccount.findFirst()
 
     if (!account) {
-      return NextResponse.json({ error: "WhatsApp account not found" }, { status: 404 })
+      return NextResponse.json({ error: "WhatsApp account not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
     let response = ""
@@ -83,6 +106,6 @@ export async function POST(req: NextRequest) {
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error))
     console.error("Owner command error:", err.message)
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
+    return NextResponse.json({ error: "Internal server error", code: "INTERNAL_ERROR" }, { status: 500 })
   }
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { VertexAI } from "@google-cloud/vertexai"
 import { sendWhatsAppMessage } from "@/lib/whatsapp"
+import { logger } from "@/lib/logger"
 
 const vertexai = new VertexAI({ project: process.env.GCP_PROJECT_ID || "balas-ai", location: "asia-southeast1" })
 
@@ -114,7 +115,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, summary })
   } catch (error) {
-    console.error("POST /api/cron/daily-recap error:", error)
+    logger.error("POST /api/cron/daily-recap error", { error: error instanceof Error ? error.message : String(error) })
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }

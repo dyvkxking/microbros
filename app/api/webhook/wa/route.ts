@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { createHmac } from "crypto"
 import { sendWhatsAppMessage } from "@/lib/whatsapp"
+import { logger } from "@/lib/logger"
 
 export async function GET(req: NextRequest) {
   const searchParams = req.nextUrl.searchParams
@@ -148,7 +149,7 @@ export async function POST(req: NextRequest) {
 
     return new NextResponse("OK", { status: 200 })
   } catch (error) {
-    console.error("Webhook error:", error)
+    logger.error("Webhook error", { error: error instanceof Error ? error.message : String(error) })
     return new NextResponse("Internal Server Error", { status: 500 })
   }
 }
