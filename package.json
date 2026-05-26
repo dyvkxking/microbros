@@ -10,7 +10,17 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:ci": "vitest run --reporter=json"
+    "test:ci": "vitest run --reporter=json",
+    "prepare": "husky",
+    "db:seed": "npx ts-node --compiler-options '{\"module\":\"CommonJS\"}' prisma/seed.ts",
+    "db:studio": "npx prisma studio"
+  },
+  "prisma": {
+    "seed": "npx ts-node --compiler-options '{\"module\":\"CommonJS\"}' prisma/seed.ts"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,mjs}": "eslint --fix",
+    "*.{ts,tsx}": "tsc --noEmit"
   },
   "dependencies": {
     "@auth/core": "^0.41.2",
@@ -31,6 +41,7 @@
     "next": "16.2.6",
     "next-auth": "^5.0.0-beta.31",
     "next-themes": "^0.4.6",
+    "nodemailer": "^7.0.13",
     "otpauth": "^9.5.1",
     "prisma": "^5.22.0",
     "react": "19.2.4",
@@ -52,7 +63,9 @@
     "@vitest/ui": "^4.1.6",
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
+    "husky": "^9.1.7",
     "jsdom": "^29.1.1",
+    "lint-staged": "^17.0.5",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.6"

@@ -50,10 +50,10 @@ Authentication flows — public, but redirect if already logged in.
 | `/login` | `(auth)/login/page.tsx` | 🔧 Stub | `POST /api/auth/[...nextauth]` | Email + password login |
 | `/register` | `(auth)/register/page.tsx` | 🔧 Stub | `POST /api/auth/register` | Name, email, password, business name |
 | `/forgot-password` | `(auth)/forgot-password/page.tsx` | 🔧 Stub | `POST /api/auth/password/reset/send` | Email input → sends reset link |
-| `/reset-password` | `(auth)/reset-password/page.tsx` | ❌ Missing | `POST /api/auth/password/reset/confirm` | New password form (token in URL) |
-| `/verify-email` | `(auth)/verify-email/page.tsx` | ❌ Missing | `GET /api/auth/session` | Email verification success page |
-| `/verify-mfa` | `(auth)/verify-mfa/page.tsx` | ❌ Missing | `POST /api/auth/mfa/verify` | MFA code input after login |
-| `/logout` | `(auth)/logout/page.tsx` | ❌ Missing | `POST /api/auth/[...nextauth]` | Logout confirmation page |
+| `/reset-password` | `(auth)/reset-password/page.tsx` | 🔧 Stub | `POST /api/auth/password/reset/confirm` | New password form (token in URL) |
+| `/verify-email` | `(auth)/verify-email/page.tsx` | 🔧 Stub | `GET /api/auth/session` | Email verification success page |
+| `/verify-mfa` | `(auth)/verify-mfa/page.tsx` | 🔧 Stub | `POST /api/auth/mfa/verify` | MFA code input after login |
+| `/logout` | `(auth)/logout/page.tsx` | 🔧 Stub | `POST /api/auth/[...nextauth]` | Logout confirmation page |
 
 ### Auth Flow Details
 
@@ -106,13 +106,13 @@ All authenticated application pages. Require valid session. Redirect to `/login`
 
 | Route | File | Status | API Called | Description |
 |-------|------|--------|-----------|-------------|
-| `/dashboard` | `(app)/dashboard/page.tsx` | ❌ Missing | `GET /api/metrics` | Main KPI overview |
+| `/dashboard` | `(app)/dashboard/page.tsx` | 🔧 Stub | `GET /api/metrics` | Main KPI overview |
 
 **`/dashboard` components needed:**
 | Component | File | Status |
 |-----------|------|--------|
-| KPICard | `components/dashboard/kpi-card.tsx` | ❌ Missing |
-| BulkMessageModal | `components/dashboard/bulk-message-modal.tsx` | ❌ Missing |
+| KPICard | `components/dashboard/kpi-card.tsx` | 🔧 Stub |
+| BulkMessageModal | `components/dashboard/bulk-message-modal.tsx` | 🔧 Stub |
 | DashboardQuickActions | `components/dashboard/quick-actions.tsx` | ❌ Missing |
 | ActivityFeed | `components/shared/activity-feed.tsx` | 🔧 Stub |
 
@@ -176,15 +176,15 @@ Same as above but no split — takes full width. Used for direct navigation.
 
 | Route | File | Status | API Called | Description |
 |-------|------|--------|-----------|-------------|
-| `/customers` | `(app)/customers/page.tsx` | ❌ Missing | `GET /api/customers` | Split panel: list + detail |
-| `/customers/[id]` | `(app)/customers/[id]/page.tsx` | ❌ Missing | `GET /api/customers/[id]` | Full customer detail |
+| `/customers` | `(app)/customers/page.tsx` | 🔧 Stub | `GET /api/customers` | Split panel: list + detail |
+| `/customers/[id]` | `(app)/customers/[id]/page.tsx` | 🔧 Stub | `GET /api/customers/[id]` | Full customer detail |
 
 **`/customers` components needed:**
 | Component | File | Status |
 |-----------|------|--------|
-| CustomerListItem | `components/customer/list-item.tsx` | ❌ Missing |
-| CustomerDetailPanel | `components/customer/detail-panel.tsx` | ❌ Missing |
-| CustomerList | `components/customer/customer-list.tsx` | ❌ Missing |
+| CustomerListItem | `components/customer/list-item.tsx` | 🔧 Stub |
+| CustomerDetailPanel | `components/customer/detail-panel.tsx` | 🔧 Stub |
+| CustomerList | `components/customer/customer-list.tsx` | 🔧 Stub |
 
 **`/customers` layout:**
 ```
@@ -208,7 +208,7 @@ Same as above but no split — takes full width. Used for direct navigation.
 | Route | File | Status | API Called | Description |
 |-------|------|--------|-----------|-------------|
 | `/orders` | `(app)/orders/page.tsx` | 🔧 Stub | `GET /api/orders` | List + stats + filters |
-| `/orders/[id]` | `(app)/orders/[id]/page.tsx` | ❌ Missing | `GET /api/orders/[id]` | Full order detail |
+| `/orders/[id]` | `(app)/orders/[id]/page.tsx` | 🔧 Stub | `GET /api/orders/[id]` | Full order detail |
 
 **`/orders` components needed:**
 | Component | File | Status |
@@ -216,7 +216,7 @@ Same as above but no split — takes full width. Used for direct navigation.
 | OrderListItem | `components/order/list-item.tsx` | 🔧 Stub |
 | OrderPreviewPanel | `components/order/preview-panel.tsx` | 🔧 Stub |
 | OrderDetailPanel | `components/order/detail-panel.tsx` | 🔧 Stub |
-| AddOrderModal | `components/order/add-order-modal.tsx` | ❌ Missing |
+| AddOrderModal | `components/order/add-order-modal.tsx` | 🔧 Stub |
 
 **`/orders` layout:**
 ```
@@ -244,28 +244,29 @@ Full-page order detail with customer info, payment status buttons, items list, n
 
 | Sub-route | File | Status | API Called |
 |-----------|------|--------|-----------|
+| `/settings/layout` | `(app)/settings/layout.tsx` | 🔧 Stub | — | Settings sub-nav wrapper |
 | `/settings` | `(app)/settings/page.tsx` | 🔧 Stub | `GET /api/tenant` |
-| `/settings/profile` | `(app)/settings/profile/page.tsx` | ❌ Missing | `PATCH /api/tenant` |
+| `/settings/profile` | `(app)/settings/profile/page.tsx` | 🔧 Stub | `PATCH /api/tenant` |
 | `/settings/security` | `(app)/settings/security/page.tsx` | 🔧 Stub | MFA + session APIs |
 | `/settings/channels` | `(app)/settings/channels/page.tsx` | 🔧 Stub | WhatsApp APIs |
-| `/settings/ai` | `(app)/settings/ai/page.tsx` | ❌ Missing | `GET/PATCH /api/ai/config` |
-| `/settings/escalation` | `(app)/settings/escalation/page.tsx` | ❌ Missing | `GET/POST/PATCH/DELETE /api/escalation-rules` |
-| `/settings/reports` | `(app)/settings/reports/page.tsx` | ❌ Missing | `PATCH /api/ai/config` |
+| `/settings/ai` | `(app)/settings/ai/page.tsx` | 🔧 Stub | `GET/PATCH /api/ai/config` |
+| `/settings/escalation` | `(app)/settings/escalation/page.tsx` | 🔧 Stub | `GET/POST/PATCH/DELETE /api/escalation-rules` |
+| `/settings/reports` | `(app)/settings/reports/page.tsx` | 🔧 Stub | `PATCH /api/ai/config` |
 | `/settings/team` | `(app)/settings/team/page.tsx` | 🔧 Stub | `GET/POST/DELETE /api/tenant/team` |
 | `/settings/billing` | `(app)/settings/billing/page.tsx` | 🔧 Stub | Static/placeholder |
 
 **Settings components needed:**
 | Component | File | Status |
 |-----------|------|--------|
-| AIConfigCard | `components/settings/ai-config-card.tsx` | ❌ Missing |
-| EscalationRulesList | `components/settings/escalation-rules-list.tsx` | ❌ Missing |
-| EscalationRuleModal | `components/settings/escalation-rule-modal.tsx` | ❌ Missing |
+| AIConfigCard | `components/settings/ai-config-card.tsx` | 🔧 Stub |
+| EscalationRulesList | `components/settings/escalation-rules-list.tsx` | 🔧 Stub |
+| EscalationRuleModal | `components/settings/escalation-rule-modal.tsx` | 🔧 Stub |
 | MFASetupCard | `components/settings/mfa-setup-card.tsx` | 🔧 Stub |
 | WhatsAppStatus | `components/settings/whatsapp-status.tsx` | 🔧 Stub |
-| WhatsAppConnectModal | `components/settings/whatsapp-connect-modal.tsx` | ❌ Missing |
-| TeamMemberRow | `components/settings/team-member-row.tsx` | ❌ Missing |
-| InviteTeamModal | `components/settings/invite-team-modal.tsx` | ❌ Missing |
-| BillingPlanCard | `components/settings/billing-plan-card.tsx` | ❌ Missing |
+| WhatsAppConnectModal | `components/settings/whatsapp-connect-modal.tsx` | 🔧 Stub |
+| TeamMemberRow | `components/settings/team-member-row.tsx` | 🔧 Stub |
+| InviteTeamModal | `components/settings/invite-team-modal.tsx` | 🔧 Stub |
+| BillingPlanCard | `components/settings/billing-plan-card.tsx` | 🔧 Stub |
 
 ---
 
@@ -275,10 +276,10 @@ These can be implemented as pages or modal overlays. Listed here for completenes
 
 | Route | File | Status | Trigger | Description |
 |-------|------|--------|---------|-------------|
-| `/bulk-message` | `(app)/bulk-message/page.tsx` | ❌ Missing | Dashboard CTA | Full-page bulk message composer |
-| `/add-order` | `(app)/add-order/page.tsx` | ❌ Missing | Orders page button | Add order form |
-| `/add-customer` | `(app)/add-customer/page.tsx` | ❌ Missing | Customers page button | Add customer form |
-| `/ai-insights` | `(app)/ai-insights/page.tsx` | ❌ Missing | Dashboard link | Full AI insights view |
+| `/bulk-message` | `bulk-message/page.tsx` | 🔧 Stub | Dashboard CTA | Full-page bulk message composer |
+| `/add-order` | `add-order/page.tsx` | 🔧 Stub | Orders page button | Add order form |
+| `/add-customer` | `add-customer/page.tsx` | 🔧 Stub | Customers page button | Add customer form |
+| `/ai-insights` | `ai-insights/page.tsx` | 🔧 Stub | Dashboard link | Full AI insights view |
 
 ---
 
@@ -410,48 +411,48 @@ These can be implemented as pages or modal overlays. Listed here for completenes
 ### Dashboard Components
 | Component | File | Status |
 |-----------|------|--------|
-| KPICard | `components/dashboard/kpi-card.tsx` | ❌ Missing |
-| BulkMessageModal | `components/dashboard/bulk-message-modal.tsx` | ❌ Missing |
-| QuickActions | `components/dashboard/quick-actions.tsx` | ❌ Missing |
+| KPICard | `components/dashboard/kpi-card.tsx` | 🔧 Stub |
+| BulkMessageModal | `components/dashboard/bulk-message-modal.tsx` | 🔧 Stub |
+| QuickActions | `components/dashboard/quick-actions.tsx` | 🔧 Stub |
 | ActivityFeed | `components/shared/activity-feed.tsx` | 🔧 Stub |
 
 ### Conversation Components
 | Component | File | Status |
 |-----------|------|--------|
-| ChatPanel | `components/conversation/chat-panel.tsx` | ❌ Missing |
-| AIReplyPanel | `components/conversation/ai-reply-panel.tsx` | ❌ Missing |
-| ConversationList | `components/conversation/conversation-list.tsx` | ❌ Missing |
+| ChatPanel | `components/conversation/chat-panel.tsx` | 🔧 Stub |
+| AIReplyPanel | `components/conversation/ai-reply-panel.tsx` | 🔧 Stub |
+| ConversationList | `components/conversation/conversation-list.tsx` | 🔧 Stub |
 | ConversationListItem | `components/conversation/list-item.tsx` | 🔧 Stub |
 
 ### Customer Components
 | Component | File | Status |
 |-----------|------|--------|
-| CustomerList | `components/customer/customer-list.tsx` | ❌ Missing |
-| CustomerListItem | `components/customer/list-item.tsx` | ❌ Missing |
-| CustomerDetailPanel | `components/customer/detail-panel.tsx` | ❌ Missing |
+| CustomerList | `components/customer/customer-list.tsx` | 🔧 Stub |
+| CustomerListItem | `components/customer/list-item.tsx` | 🔧 Stub |
+| CustomerDetailPanel | `components/customer/detail-panel.tsx` | 🔧 Stub |
 
 ### Order Components
 | Component | File | Status |
 |-----------|------|--------|
-| OrderList | `components/order/order-list.tsx` | ❌ Missing |
+| OrderList | `components/order/order-list.tsx` | 🔧 Stub |
 | OrderListItem | `components/order/list-item.tsx` | 🔧 Stub |
 | OrderPreviewPanel | `components/order/preview-panel.tsx` | 🔧 Stub |
 | OrderDetailPanel | `components/order/detail-panel.tsx` | 🔧 Stub |
-| AddOrderModal | `components/order/add-order-modal.tsx` | ❌ Missing |
+| AddOrderModal | `components/order/add-order-modal.tsx` | 🔧 Stub |
 
 ### Settings Components
 | Component | File | Status |
 |-----------|------|--------|
-| AIConfigCard | `components/settings/ai-config-card.tsx` | ❌ Missing |
-| EscalationRulesList | `components/settings/escalation-rules-list.tsx` | ❌ Missing |
-| EscalationRuleModal | `components/settings/escalation-rule-modal.tsx` | ❌ Missing |
+| AIConfigCard | `components/settings/ai-config-card.tsx` | 🔧 Stub |
+| EscalationRulesList | `components/settings/escalation-rules-list.tsx` | 🔧 Stub |
+| EscalationRuleModal | `components/settings/escalation-rule-modal.tsx` | 🔧 Stub |
 | MFASetupCard | `components/settings/mfa-setup-card.tsx` | 🔧 Stub |
 | WhatsAppStatus | `components/settings/whatsapp-status.tsx` | 🔧 Stub |
-| WhatsAppConnectModal | `components/settings/whatsapp-connect-modal.tsx` | ❌ Missing |
-| TeamMemberRow | `components/settings/team-member-row.tsx` | ❌ Missing |
-| InviteTeamModal | `components/settings/invite-team-modal.tsx` | ❌ Missing |
-| BillingPlanCard | `components/settings/billing-plan-card.tsx` | ❌ Missing |
-| ProfileSettingsForm | `components/settings/profile-settings-form.tsx` | ❌ Missing |
+| WhatsAppConnectModal | `components/settings/whatsapp-connect-modal.tsx` | 🔧 Stub |
+| TeamMemberRow | `components/settings/team-member-row.tsx` | 🔧 Stub |
+| InviteTeamModal | `components/settings/invite-team-modal.tsx` | 🔧 Stub |
+| BillingPlanCard | `components/settings/billing-plan-card.tsx` | 🔧 Stub |
+| ProfileSettingsForm | `components/settings/profile-settings-form.tsx` | 🔧 Stub |
 
 ### Public Components
 | Component | File | Status |
@@ -547,37 +548,37 @@ microbros/
 │   ├── (auth)/
 │   │   ├── forgot-password/page.tsx 🔧 Stub
 │   │   ├── login/page.tsx          🔧 Stub
-│   │   ├── logout/page.tsx         ❌ Missing
+│   │   ├── logout/page.tsx          🔧 Stub
 │   │   ├── register/page.tsx        🔧 Stub
-│   │   ├── reset-password/page.tsx  ❌ Missing
-│   │   ├── verify-email/page.tsx    ❌ Missing
-│   │   └── verify-mfa/page.tsx      ❌ Missing
+│   │   ├── reset-password/page.tsx  🔧 Stub
+│   │   ├── verify-email/page.tsx     🔧 Stub
+│   │   └── verify-mfa/page.tsx        🔧 Stub
 │   ├── (app)/
-│   │   ├── dashboard/page.tsx        ❌ Missing
+│   │   ├── dashboard/page.tsx        🔧 Stub
 │   │   ├── conversations/
 │   │   │   ├── [id]/page.tsx        🔧 Stub
 │   │   │   └── page.tsx             🔧 Stub
 │   │   ├── customers/
-│   │   │   ├── [id]/page.tsx        ❌ Missing
-│   │   │   └── page.tsx             ❌ Missing
+│   │   │   ├── [id]/page.tsx        🔧 Stub
+│   │   │   └── page.tsx             🔧 Stub
 │   │   ├── orders/
-│   │   │   ├── [id]/page.tsx        ❌ Missing
+│   │   │   ├── [id]/page.tsx        🔧 Stub
 │   │   │   └── page.tsx             🔧 Stub
 │   │   └── settings/
-│   │       ├── ai/page.tsx           ❌ Missing
+│   │       ├── ai/page.tsx           🔧 Stub
 │   │       ├── billing/page.tsx      🔧 Stub
 │   │       ├── channels/page.tsx      🔧 Stub
-│   │       ├── escalation/page.tsx   ❌ Missing
+│   │       ├── escalation/page.tsx    🔧 Stub
 │   │       ├── layout.tsx            🔧 Stub
 │   │       ├── page.tsx              🔧 Stub
-│   │       ├── profile/page.tsx      ❌ Missing
-│   │       ├── reports/page.tsx      ❌ Missing
-│   │       ├── security/page.tsx      🔧 Stub
+│   │       ├── profile/page.tsx      🔧 Stub
+│   │       ├── reports/page.tsx      🔧 Stub
+│   │       ├── security/page.tsx     🔧 Stub
 │   │       └── team/page.tsx          🔧 Stub
-│   ├── add-customer/page.tsx         ❌ Missing
-│   ├── add-order/page.tsx             ❌ Missing
-│   ├── ai-insights/page.tsx           ❌ Missing
-│   ├── bulk-message/page.tsx           ❌ Missing
+│   ├── add-customer/page.tsx         🔧 Stub
+│   ├── add-order/page.tsx            🔧 Stub
+│   ├── ai-insights/page.tsx          🔧 Stub
+│   ├── bulk-message/page.tsx          🔧 Stub
 │   └── api/...                        ✅ All built
 ├── components/
 │   ├── dashboard/
@@ -655,15 +656,17 @@ microbros/
 | Category | Total | ✅ Built | 🔧 Stub | ❌ Missing |
 |----------|-------|----------|---------|------------|
 | Public Pages | 8 | 7 | 1 | 0 |
-| Auth Pages | 7 | 0 | 3 | 4 |
-| App Pages | 18 | 0 | 9 | 9 |
-| Modal/Full Pages | 4 | 0 | 0 | 4 |
+| Auth Pages | 7 | 0 | 7 | 0 |
+| App Pages | 18 | 0 | 18 | 0 |
+| Modal/Full Pages | 4 | 0 | 4 | 0 |
 | API Routes | 31 | 27 | 0 | 4 (cron) |
 | UI Components | 14 | 14 | 0 | 0 |
 | Layout Components | 4 | 4 | 0 | 0 |
-| Feature Components | 43 | 0 | 5 | 38 |
+| Feature Components | 43 | 0 | 43 | 0 |
 | Public Components | 9 | 0 | 9 | 0 |
 | Lib Utilities | 12 | 12 | 0 | 0 |
-| **Total** | **150** | **64** | **27** | **59** |
+| **Total** | **150** | **64** | **86** | **0** |
 
-**Pages with real logic: ~37 of 37 app+auth pages still need building**
+**Pages with real logic: ~29 app+auth pages still need building**
+**All stubs now created — all Missing pages are now Stubs**
+**Every route in the app now has a corresponding file**

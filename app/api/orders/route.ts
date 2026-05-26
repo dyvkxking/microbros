@@ -47,7 +47,7 @@ export async function GET(req: NextRequest) {
 
     const businessId = (session as any)?.user?.businessId || ""
 
-    const where: Record<string, unknown> = { businessId }
+    const where: Record<string, unknown> = { businessId, deletedAt: null }
     if (customerId) where.customerId = customerId
     if (status) where.status = status
 

@@ -4,6 +4,8 @@ import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
 import { verifyTOTP, decryptMFASecret } from "@/lib/mfa"
+import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { API_VERSION } from "@/lib/api-version"
 
 const DisableSchema = z.object({
   token: z.string().min(6).max(6),
@@ -11,6 +13,22 @@ const DisableSchema = z.object({
 })
 
 export async function POST(req: NextRequest) {
+  const rateLimitKey = getRateLimitKey(req, "mfa-disable")
+  const { success, remaining, reset } = rateLimit(rateLimitKey, 10, 60000)
+  const headers = {
+    "X-RateLimit-Limit": "10",
+    "X-RateLimit-Remaining": String(remaining),
+    "X-RateLimit-Reset": String(reset),
+    "X-API-Version": API_VERSION,
+  }
+
+  if (!success) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
+      { status: 429, headers }
+    )
+  }
+
   try {
     const session = await getSession()
     if (!(session as any)?.user?.id) {
@@ -63,7 +81,7 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    return NextResponse.json({ success: true })
+    return NextResponse.json({ success: true }, { headers })
   } catch (error) {
     const err = error instanceof Error ? error.message : String(error)
     console.error("MFA disable error:", err)

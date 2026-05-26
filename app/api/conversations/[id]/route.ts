@@ -20,7 +20,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const { id } = await params
 
     const conversation = await prisma.conversation.findUnique({
-      where: { id },
+      where: { id, deletedAt: null },
       include: {
         customer: true,
         waAccount: { select: { id: true, phoneNumberId: true, businessName: true } },
@@ -87,7 +87,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     const { status, assigneeId } = parsed.data
 
-    const conversation = await prisma.conversation.findUnique({ where: { id } })
+    const conversation = await prisma.conversation.findUnique({ where: { id, deletedAt: null } })
     if (!conversation) {
       return NextResponse.json({ error: "Conversation not found", code: "NOT_FOUND" }, { status: 404 })
     }

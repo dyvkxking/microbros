@@ -2,8 +2,26 @@ import { NextRequest, NextResponse } from "next/server"
 import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { generateTOTPSecret, generateRecoveryCodes, hashRecoveryCode, encryptMFASecret } from "@/lib/mfa"
+import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { API_VERSION } from "@/lib/api-version"
 
 export async function POST(req: NextRequest) {
+  const rateLimitKey = getRateLimitKey(req, "mfa-setup")
+  const { success, remaining, reset } = rateLimit(rateLimitKey, 10, 60000)
+  const headers = {
+    "X-RateLimit-Limit": "10",
+    "X-RateLimit-Remaining": String(remaining),
+    "X-RateLimit-Reset": String(reset),
+    "X-API-Version": API_VERSION,
+  }
+
+  if (!success) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
+      { status: 429, headers }
+    )
+  }
+
   try {
     const session = await getSession()
     if (!(session as any)?.user?.id) {
@@ -38,7 +56,7 @@ export async function POST(req: NextRequest) {
       secret: rawSecret,
       otpauthUri,
       recoveryCodes: plainCodes, // Plain text — shown only once
-    })
+    }, { headers })
   } catch (error) {
     const err = error instanceof Error ? error.message : String(error)
     console.error("MFA setup error:", err)

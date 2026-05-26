@@ -17,6 +17,13 @@ export async function POST(req: NextRequest) {
   const session = await getSession()
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   const businessId = (session as any)?.user?.businessId || ""
+  const userRole = (session as any)?.user?.role || ""
+
+  // Role enforcement: only owner/admin can invite team members
+  if (userRole !== "owner" && userRole !== "admin") {
+    return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
+  }
+
   const body = await req.json()
   const { email, name, role } = inviteSchema.parse(body)
   const bcrypt = require("bcryptjs")
