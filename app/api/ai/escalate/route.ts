@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 import type { Prisma } from "@prisma/client"
-import { sendWhatsAppMessage } from "@/lib/whatsapp"
+import { sendWhatsAppMessage, getDecryptedWhatsAppAccount } from "@/lib/whatsapp"
 import { logger } from "@/lib/logger"
 
 const EscalateSchema = z.object({
@@ -28,7 +28,6 @@ interface ConversationForEscalation {
   businessId: string
   status: string
   customer: { name: string | null; phone: string }
-  waAccount: { accessToken: string }
 }
 
 interface MessageForEscalation {
@@ -117,7 +116,6 @@ export async function POST(req: NextRequest) {
       where: { id: conversationId },
       include: {
         customer: true,
-        waAccount: { select: { accessToken: true, phoneNumberId: true } },
         business: { include: { users: true } }
       }
     })
@@ -130,6 +128,12 @@ export async function POST(req: NextRequest) {
     if (!userBusinessId) return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     if (conversation.businessId !== userBusinessId) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
+    }
+
+    // Get WhatsApp account with decrypted access token
+    const waAccount = await getDecryptedWhatsAppAccount({ businessId: conversation.businessId })
+    if (!waAccount) {
+      return NextResponse.json({ error: "WhatsApp account not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
     const message = messageId
@@ -161,9 +165,9 @@ export async function POST(req: NextRequest) {
 
     // Send to owner via WhatsApp using WhatsApp account phone number
     const sent = await sendWhatsAppMessage(
-      conversation.waAccount.phoneNumberId,
+      waAccount.phoneNumberId,
       escMessage,
-      conversation.waAccount.accessToken
+      waAccount.accessToken
     )
 
     // Update conversation status to escalated

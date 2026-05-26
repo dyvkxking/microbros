@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { VertexAI } from "@google-cloud/vertexai"
-import { sendWhatsAppMessage } from "@/lib/whatsapp"
+import { sendWhatsAppMessage, getDecryptedWhatsAppAccount } from "@/lib/whatsapp"
 import { getSession } from "@/auth"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
@@ -51,8 +51,8 @@ export async function POST(req: NextRequest) {
     }
 
     const account = waAccountId
-      ? await prisma.whatsAppAccount.findUnique({ where: { id: waAccountId } })
-      : await prisma.whatsAppAccount.findFirst()
+      ? await getDecryptedWhatsAppAccount({ id: waAccountId })
+      : await getDecryptedWhatsAppAccount({})
 
     if (!account) {
       return NextResponse.json({ error: "WhatsApp account not found", code: "NOT_FOUND" }, { status: 404 })

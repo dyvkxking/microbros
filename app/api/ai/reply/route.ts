@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 import { generateWithCircuitBreaker } from "@/lib/gemini"
+import { getDecryptedWhatsAppAccount } from "@/lib/whatsapp"
 import type { Prisma } from "@prisma/client"
 import { logger } from "@/lib/logger"
 
@@ -98,7 +99,7 @@ export async function POST(req: NextRequest) {
 
     const message = await prisma.message.findUnique({
       where: { id: messageId },
-      include: { conversation: { include: { waAccount: { select: { accessToken: true } }, customer: true } } },
+      include: { conversation: { include: { customer: true } } },
     })
 
     if (!message) {
@@ -113,6 +114,12 @@ export async function POST(req: NextRequest) {
 
     if (message.aiReplyUsed || message.repliedBy) {
       return NextResponse.json({ alreadyReplied: true })
+    }
+
+    // Get WhatsApp account with decrypted access token
+    const waAccount = await getDecryptedWhatsAppAccount({ businessId: message.conversation.businessId })
+    if (!waAccount) {
+      return NextResponse.json({ error: "WhatsApp account not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
     const { config, business, products } = await getBusinessContext(message.conversation.businessId)
@@ -163,10 +170,14 @@ export async function POST(req: NextRequest) {
 
     const { sendWhatsAppMessage } = await import("@/lib/whatsapp")
 
+    // Simulate typing delay (200-800ms) before sending reply
+    const typingDelay = Math.floor(Math.random() * 600) + 200
+    await new Promise((resolve) => setTimeout(resolve, typingDelay))
+
     const sent = await sendWhatsAppMessage(
       message.fromNumber,
       aiReply,
-      message.conversation.waAccount.accessToken
+      waAccount.accessToken
     )
 
     const waResponse = sent as { messages?: { id: string }[] }
