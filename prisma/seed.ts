@@ -63,21 +63,41 @@ async function main() {
   })
   console.log(`✅ Staff: ${staff.email}`)
 
-  // Create WhatsApp account (use placeholder token - replace with real one in dev)
-  const waAccount = await prisma.whatsAppAccount.upsert({
-    where: { phoneNumberId: "123456789012345" },
-    update: {},
-    create: {
-      phoneNumberId: "123456789012345",
-      waBusinessAcct: "987654321098765",
-      businessName: "Toko Elektronik Jaya",
-      accessToken: process.env.WHATSAPP_BUSINESS_API_TOKEN || "placeholder-access-token",
-      webhookVerifyToken: "demo-verify-token",
-      isActive: true,
-      businessId: business.id,
-    },
-  })
-  console.log(`✅ WhatsApp Account: ${waAccount.phoneNumberId}`)
+  // Create or update Twilio WhatsApp account with real credentials from env
+  const realAccountSid = process.env.TWILIO_ACCOUNT_SID || ""
+  const realAuthToken = process.env.TWILIO_AUTH_TOKEN || ""
+
+  if (realAccountSid) {
+    // Delete any existing accounts for this business (handles SID change from demo → real)
+    await prisma.twilioAccount.deleteMany({ where: { businessId: business.id } })
+    const twilioAccount = await prisma.twilioAccount.create({
+      data: {
+        accountSid: realAccountSid,
+        authToken: realAuthToken,
+        whatsappNumber: "+6281234567890",
+        businessName: "Toko Elektronik Jaya",
+        webhookVerifyToken: "demo-verify-token",
+        isActive: true,
+        businessId: business.id,
+      },
+    })
+    console.log(`✅ Twilio Account: ${twilioAccount.whatsappNumber} (${realAccountSid.slice(0, 16)}...)`)
+  } else {
+    const twilioAccount = await prisma.twilioAccount.upsert({
+      where: { accountSid: "ACdemo00000000000000000000000000" },
+      update: {},
+      create: {
+        accountSid: "ACdemo00000000000000000000000000",
+        authToken: "placeholder-auth-token",
+        whatsappNumber: "+6281234567890",
+        businessName: "Toko Elektronik Jaya",
+        webhookVerifyToken: "demo-verify-token",
+        isActive: true,
+        businessId: business.id,
+      },
+    })
+    console.log(`✅ Twilio Account: ${twilioAccount.whatsappNumber} (demo placeholder)`)
+  }
 
   // Create demo customers
   const customers = [

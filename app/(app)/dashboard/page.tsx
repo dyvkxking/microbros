@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import useSWR from "swr"
 import Link from "next/link"
 import {
   MessageSquare,
@@ -9,211 +9,140 @@ import {
   TrendingUp,
   TrendingDown,
   ArrowRight,
-  Loader2,
+  RefreshCw,
+  Send,
+  BarChart3,
 } from "lucide-react"
 
+const fetcher = (url: string) => fetch(url).then((r) => r.json())
+
 interface Metrics {
-  todayConversations: number
-  todayConversationsChange: number
-  activeCustomers: number
-  activeCustomersChange: number
-  todayOrders: number
-  todayOrdersChange: number
-  responseRate: number
-  responseRateChange: number
+  totalOrders: number
+  totalOrdersTrend: string
+  totalRevenue: number
+  revenueTrend: string
+  openConversations: number
+  conversationsTrend: string
+  aiDeflectionRate: string
+  deflectionTrend: string
+  waitingCount: number
+  aiInsight: string
 }
 
-const mockMetrics: Metrics = {
-  todayConversations: 47,
-  todayConversationsChange: 12.5,
-  activeCustomers: 124,
-  activeCustomersChange: 8.2,
-  todayOrders: 15,
-  todayOrdersChange: -3.1,
-  responseRate: 94.7,
-  responseRateChange: 2.4,
+function formatRupiah(num: number): string {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(num)
 }
 
-interface RecentConversation {
-  id: string
-  customerName: string
-  customerPhone: string
-  lastMessage: string
-  time: string
-  status: "open" | "pending" | "closed"
+function formatTrend(trend: string): { positive: boolean; text: string } {
+  return {
+    positive: trend.startsWith("↑"),
+    text: trend,
+  }
 }
-
-const mockRecentConversations: RecentConversation[] = [
-  {
-    id: "1",
-    customerName: "Siti Rahayu",
-    customerPhone: "+6281234567890",
-    lastMessage: "Apakah bisa pengiriman ke Bandung?",
-    time: "2 min ago",
-    status: "open",
-  },
-  {
-    id: "2",
-    customerName: "Budi Santoso",
-    customerPhone: "+6289876543210",
-    lastMessage: "Terima kasih atas bantuannya",
-    time: "15 min ago",
-    status: "closed",
-  },
-  {
-    id: "3",
-    customerName: "Dewi Lestari",
-    customerPhone: "+6282345678901",
-    lastMessage: "Kapan pesanan saya dikirim?",
-    time: "32 min ago",
-    status: "pending",
-  },
-  {
-    id: "4",
-    customerName: "Ahmad Rizki",
-    customerPhone: "+6283456789012",
-    lastMessage: "Mau tanya soal produk X",
-    time: "1 hour ago",
-    status: "open",
-  },
-]
-
-interface Order {
-  id: string
-  customerName: string
-  items: string
-  total: string
-  status: "pending" | "processing" | "shipped" | "delivered"
-}
-
-const mockRecentOrders: Order[] = [
-  {
-    id: "ORD-001",
-    customerName: "Siti Rahayu",
-    items: "2x Product A, 1x Product B",
-    total: "Rp 450.000",
-    status: "pending",
-  },
-  {
-    id: "ORD-002",
-    customerName: "Budi Santoso",
-    items: "1x Product C",
-    total: "Rp 125.000",
-    status: "shipped",
-  },
-  {
-    id: "ORD-003",
-    customerName: "Dewi Lestari",
-    items: "3x Product A",
-    total: "Rp 375.000",
-    status: "processing",
-  },
-]
 
 export default function DashboardPage() {
-  const [metrics, setMetrics] = useState<Metrics | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setMetrics(mockMetrics)
-      setLoading(false)
-    }, 800)
-    return () => clearTimeout(timer)
-  }, [])
+  const { data: metrics, error, isLoading, mutate } = useSWR<Metrics>("/api/metrics", fetcher, {
+    refreshInterval: 30000,
+    revalidateOnFocus: true,
+  })
 
   const kpiCards = metrics
     ? [
         {
-          label: "Today's Conversations",
-          value: metrics.todayConversations,
-          change: metrics.todayConversationsChange,
-          icon: MessageSquare,
-        },
-        {
-          label: "Active Customers",
-          value: metrics.activeCustomers,
-          change: metrics.activeCustomersChange,
-          icon: Users,
-        },
-        {
-          label: "Today's Orders",
-          value: metrics.todayOrders,
-          change: metrics.todayOrdersChange,
+          label: "Total Pesanan",
+          value: metrics.totalOrders.toString(),
+          change: metrics.totalOrdersTrend,
           icon: ShoppingCart,
+          positive: metrics.totalOrdersTrend.startsWith("↑"),
         },
         {
-          label: "Response Rate",
-          value: `${metrics.responseRate}%`,
-          change: metrics.responseRateChange,
+          label: "Total Revenue",
+          value: formatRupiah(metrics.totalRevenue),
+          change: metrics.revenueTrend,
           icon: TrendingUp,
+          positive: metrics.revenueTrend.startsWith("↑"),
+        },
+        {
+          label: "Percakapan Aktif",
+          value: metrics.openConversations.toString(),
+          change: metrics.conversationsTrend,
+          icon: MessageSquare,
+          positive: !metrics.conversationsTrend.startsWith("↓"),
+        },
+        {
+          label: "AI Deflection Rate",
+          value: `${metrics.aiDeflectionRate}%`,
+          change: metrics.deflectionTrend,
+          icon: BarChart3,
+          positive: metrics.deflectionTrend.startsWith("↑"),
+        },
+        {
+          label: "Menunggu Respons",
+          value: metrics.waitingCount.toString(),
+          change: null,
+          icon: Users,
+          positive: false,
         },
       ]
     : []
-
-  const statusColors: Record<string, string> = {
-    open: "bg-green-100 text-green-700",
-    pending: "bg-yellow-100 text-yellow-700",
-    closed: "bg-gray-100 text-gray-500",
-  }
-
-  const orderStatusColors: Record<string, string> = {
-    pending: "bg-yellow-100 text-yellow-700",
-    processing: "bg-blue-100 text-blue-700",
-    shipped: "bg-purple-100 text-purple-700",
-    delivered: "bg-green-100 text-green-700",
-  }
 
   return (
     <div className="p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-on-surface" style={{ fontFamily: "Instrument Serif, serif" }}>
+          <h1
+            className="text-2xl font-semibold text-on-surface"
+            style={{ fontFamily: "Instrument Serif, serif" }}
+          >
             Dashboard
           </h1>
           <p className="text-sm text-on-surface-variant mt-0.5">
-            Monday, 26 May 2026
+            {new Date().toLocaleDateString("id-ID", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })}
           </p>
         </div>
-        <div className="flex gap-2">
-          <Link
-            href="/bulk-message"
-            className="px-4 py-2 bg-primary hover:bg-primary-600 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" strokeLinecap="round" strokeLinejoin="round" />
-              <line x1="12" y1="8" x2="12" y2="16" strokeLinecap="round" />
-              <line x1="8" y1="12" x2="16" y2="12" strokeLinecap="round" />
-            </svg>
-            Bulk Message
-          </Link>
-          <Link
-            href="/add-order"
-            className="px-4 py-2 border border-border bg-card hover:bg-accent text-on-surface text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="12" y1="5" x2="12" y2="19" strokeLinecap="round" />
-              <line x1="5" y1="12" x2="19" y2="12" strokeLinecap="round" />
-            </svg>
-            Add Order
-          </Link>
-        </div>
+        <button
+          onClick={() => mutate()}
+          className="px-3 py-2 border border-border rounded-lg hover:bg-accent transition-colors flex items-center gap-2 text-sm text-on-surface-variant"
+        >
+          <RefreshCw size={14} />
+          Refresh
+        </button>
       </div>
 
       {/* KPI Cards */}
-      {loading ? (
-        <div className="grid grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="bg-card rounded-xl border border-border p-5 animate-pulse">
+      {isLoading ? (
+        <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div
+              key={i}
+              className="bg-card rounded-xl border border-border p-5 animate-pulse"
+            >
               <div className="h-4 bg-muted rounded w-24 mb-3" />
               <div className="h-8 bg-muted rounded w-16 mb-2" />
               <div className="h-3 bg-muted rounded w-20" />
             </div>
           ))}
         </div>
-      ) : (
-        <div className="grid grid-cols-4 gap-4">
+      ) : error ? (
+        <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">
+          Gagal memuat data.{" "}
+          <button onClick={() => mutate()} className="underline font-medium">
+            Coba lagi
+          </button>
+        </div>
+      ) : metrics ? (
+        <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {kpiCards.map((card) => (
             <div key={card.label} className="bg-card rounded-xl border border-border p-5">
               <div className="flex items-center justify-between mb-3">
@@ -224,91 +153,78 @@ export default function DashboardPage() {
                   <card.icon size={16} className="text-primary" />
                 </div>
               </div>
-              <div className="text-2xl font-semibold text-on-surface mb-1">
-                {card.value}
-              </div>
-              <div className="flex items-center gap-1">
-                {card.change >= 0 ? (
-                  <TrendingUp size={14} className="text-green-600" />
-                ) : (
-                  <TrendingDown size={14} className="text-red-500" />
-                )}
-                <span className={`text-xs font-medium ${card.change >= 0 ? "text-green-600" : "text-red-500"}`}>
-                  {card.change >= 0 ? "+" : ""}{card.change}%
-                </span>
-                <span className="text-xs text-muted-foreground">vs yesterday</span>
-              </div>
+              <div className="text-2xl font-semibold text-on-surface mb-1">{card.value}</div>
+              {card.change && (
+                <div className="flex items-center gap-1">
+                  {card.positive ? (
+                    <TrendingUp size={14} className="text-green-600" />
+                  ) : (
+                    <TrendingDown size={14} className="text-red-500" />
+                  )}
+                  <span
+                    className={`text-xs font-medium ${
+                      card.positive ? "text-green-600" : "text-red-500"
+                    }`}
+                  >
+                    {card.change}
+                  </span>
+                </div>
+              )}
             </div>
           ))}
         </div>
-      )}
+      ) : null}
 
-      {/* Two column layout */}
-      <div className="grid grid-cols-2 gap-6">
-        {/* Recent Conversations */}
-        <div className="bg-card rounded-xl border border-border">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-            <h2 className="text-sm font-semibold text-on-surface">Recent Conversations</h2>
-            <Link href="/conversations" className="text-xs text-primary hover:text-primary-600 font-medium flex items-center gap-1">
-              View all <ArrowRight size={12} />
-            </Link>
-          </div>
-          <div className="divide-y divide-border">
-            {mockRecentConversations.map((conv) => (
-              <Link
-                key={conv.id}
-                href={`/conversations/${conv.id}`}
-                className="flex items-start gap-3 px-5 py-3.5 hover:bg-accent transition-colors"
-              >
-                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary text-sm font-medium flex-shrink-0">
-                  {conv.customerName.charAt(0)}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-0.5">
-                    <span className="text-sm font-medium text-on-surface">{conv.customerName}</span>
-                    <span className="text-xs text-muted-foreground">{conv.time}</span>
-                  </div>
-                  <p className="text-xs text-on-surface-variant truncate">{conv.lastMessage}</p>
-                </div>
-                <span className={`text-xs font-medium px-2 py-0.5 rounded-full flex-shrink-0 ${statusColors[conv.status]}`}>
-                  {conv.status}
-                </span>
-              </Link>
-            ))}
+      {/* Quick Actions */}
+      <div className="flex flex-wrap gap-3">
+        <Link
+          href="/bulk-message"
+          className="px-4 py-2.5 bg-primary hover:bg-primary-600 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+        >
+          <Send size={14} />
+          Kirim Pesan Massal
+        </Link>
+        <Link
+          href="/settings/reports"
+          className="px-4 py-2.5 border border-border bg-card hover:bg-accent text-on-surface text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+        >
+          <BarChart3 size={14} />
+          Lihat Laporan AI
+        </Link>
+      </div>
+
+      {/* AI Insight */}
+      {metrics?.aiInsight && (
+        <div className="bg-primary/5 border border-primary/20 rounded-xl p-4">
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <BarChart3 size={14} className="text-primary" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-primary uppercase tracking-wide mb-1">
+                AI Insight
+              </p>
+              <p className="text-sm text-on-surface">{metrics.aiInsight}</p>
+            </div>
           </div>
         </div>
+      )}
 
-        {/* Recent Orders */}
-        <div className="bg-card rounded-xl border border-border">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-            <h2 className="text-sm font-semibold text-on-surface">Recent Orders</h2>
-            <Link href="/orders" className="text-xs text-primary hover:text-primary-600 font-medium flex items-center gap-1">
-              View all <ArrowRight size={12} />
-            </Link>
-          </div>
-          <div className="divide-y divide-border">
-            {mockRecentOrders.map((order) => (
-              <Link
-                key={order.id}
-                href={`/orders/${order.id}`}
-                className="flex items-center gap-3 px-5 py-3.5 hover:bg-accent transition-colors"
-              >
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-sm font-medium text-on-surface">{order.id}</span>
-                    <span className="text-xs text-muted-foreground">• {order.customerName}</span>
-                  </div>
-                  <p className="text-xs text-on-surface-variant truncate">{order.items}</p>
-                </div>
-                <div className="text-right flex-shrink-0">
-                  <span className="text-sm font-medium text-on-surface">{order.total}</span>
-                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full ml-2 ${orderStatusColors[order.status]}`}>
-                    {order.status}
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
+      {/* Activity Feed */}
+      <div className="bg-card rounded-xl border border-border">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+          <h2 className="text-sm font-semibold text-on-surface">Aktivitas Terbaru</h2>
+          <Link
+            href="/conversations"
+            className="text-xs text-primary hover:text-primary-600 font-medium flex items-center gap-1"
+          >
+            Lihat semua <ArrowRight size={12} />
+          </Link>
+        </div>
+        <div className="px-5 py-4">
+          <p className="text-sm text-on-surface-variant text-center py-4">
+            Hubungkan WhatsApp untuk melihat aktivitas terbaru
+          </p>
         </div>
       </div>
     </div>

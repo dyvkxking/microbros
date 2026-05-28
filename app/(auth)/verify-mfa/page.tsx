@@ -1,11 +1,11 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
+import { Suspense, useState, useRef, useEffect } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Loader2 } from "lucide-react"
 
-export default function VerifyMfaPage() {
+function VerifyMfaForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const email = searchParams.get("email") || ""
@@ -144,5 +144,13 @@ export default function VerifyMfaPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+export default function VerifyMfaPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="animate-spin" /></div>}>
+      <VerifyMfaForm />
+    </Suspense>
   )
 }

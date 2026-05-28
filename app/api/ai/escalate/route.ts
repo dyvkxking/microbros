@@ -5,8 +5,9 @@ import { prisma } from "@/lib/prisma"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 import type { Prisma } from "@prisma/client"
-import { sendWhatsAppMessage, getDecryptedWhatsAppAccount } from "@/lib/whatsapp"
+import { sendWhatsAppMessage, getDecryptedTwilioAccount } from "@/lib/twilio"
 import { logger } from "@/lib/logger"
+import { can } from "@/lib/rbac"
 
 const EscalateSchema = z.object({
   conversationId: z.string().min(1),
@@ -101,6 +102,10 @@ export async function POST(req: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
+    const userRole = (session as any)?.user?.role || ""
+    if (!can(userRole, "escalation:write")) {
+      return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
+    }
 
     const parsed = EscalateSchema.safeParse(await req.json())
     if (!parsed.success) {
@@ -130,10 +135,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
-    // Get WhatsApp account with decrypted access token
-    const waAccount = await getDecryptedWhatsAppAccount({ businessId: conversation.businessId })
+    // Get Twilio account with decrypted auth token
+    const waAccount = await getDecryptedTwilioAccount({ businessId: conversation.businessId })
     if (!waAccount) {
-      return NextResponse.json({ error: "WhatsApp account not found", code: "NOT_FOUND" }, { status: 404 })
+      return NextResponse.json({ error: "Twilio account not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
     const message = messageId
@@ -163,11 +168,11 @@ export async function POST(req: NextRequest) {
       reason || "Escalation triggered"
     )
 
-    // Send to owner via WhatsApp using WhatsApp account phone number
+    // Send to owner via WhatsApp using Twilio account
     const sent = await sendWhatsAppMessage(
-      waAccount.phoneNumberId,
+      waAccount.whatsappNumber,
       escMessage,
-      waAccount.accessToken
+      waAccount
     )
 
     // Update conversation status to escalated

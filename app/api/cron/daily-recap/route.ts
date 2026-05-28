@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { sendWhatsAppMessage } from "@/lib/whatsapp"
+import { sendWhatsAppMessage, getDecryptedTwilioAccount, type DecryptedTwilioAccount } from "@/lib/twilio"
 import { API_VERSION } from "@/lib/api-version"
 
 // QStash signature verification
@@ -54,34 +54,23 @@ async function generateRecapForBusiness(
   businessId: string,
   businessName: string,
   recipientPhone: string,
-  account: { phoneNumberId: string; accessToken: string }
+  account: DecryptedTwilioAccount
 ): Promise<void> {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   const tomorrow = new Date(today)
   tomorrow.setDate(tomorrow.getDate() + 1)
 
-  // Fetch all data in parallel
   const [orders, messagesCount, newCustomers, openConversations] = await Promise.all([
     prisma.order.findMany({
-      where: {
-        businessId,
-        createdAt: { gte: today, lt: tomorrow },
-        deletedAt: null,
-      },
+      where: { businessId, createdAt: { gte: today, lt: tomorrow }, deletedAt: null },
       select: { type: true, amount: true },
     }),
     prisma.message.count({
-      where: {
-        conversation: { businessId },
-        createdAt: { gte: today, lt: tomorrow },
-      },
+      where: { conversation: { businessId }, createdAt: { gte: today, lt: tomorrow } },
     }),
     prisma.customer.count({
-      where: {
-        businessId,
-        createdAt: { gte: today, lt: tomorrow },
-      },
+      where: { businessId, createdAt: { gte: today, lt: tomorrow } },
     }),
     prisma.conversation.count({
       where: { businessId, status: "open", deletedAt: null },
@@ -89,18 +78,12 @@ async function generateRecapForBusiness(
   ])
 
   const totalOrders = orders.length
-  const totalRevenue = orders
-    .filter((o) => o.type === "INCOME")
-    .reduce((sum, o) => sum + Number(o.amount), 0)
-  const totalExpense = orders
-    .filter((o) => o.type === "EXPENSE")
-    .reduce((sum, o) => sum + Number(o.amount), 0)
+  const totalRevenue = orders.filter((o) => o.type === "INCOME").reduce((sum, o) => sum + Number(o.amount), 0)
+  const totalExpense = orders.filter((o) => o.type === "EXPENSE").reduce((sum, o) => sum + Number(o.amount), 0)
   const netProfit = totalRevenue - totalExpense
 
-  // Build recap message
   const dateStr = formatDate(today)
-  let message = `📊 *Daily Recap — ${dateStr}*\n\n`
-  message += `🏪 ${businessName}\n\n`
+  let message = `📊 *Daily Recap — ${dateStr}*\n\n🏪 ${businessName}\n\n`
   message += `🛒 *Orders:* ${totalOrders} baru\n`
   message += `💰 *Revenue:* ${formatCurrency(totalRevenue)}\n`
   message += `💸 *Expense:* ${formatCurrency(totalExpense)}\n`
@@ -119,36 +102,23 @@ async function generateRecapForBusiness(
     message += `💡 *Insight:* Hari berjalan lancar.`
   }
 
-  // Send via WhatsApp to owner's phone
   const result = await sendWhatsAppMessage(recipientPhone, message, account)
 
-  // Store DailySummary
   const summaryDate = new Date(today)
   summaryDate.setHours(0, 0, 0, 0)
 
   await prisma.dailySummary.upsert({
-    where: {
-      businessId_date: { businessId, date: summaryDate },
-    },
+    where: { businessId_date: { businessId, date: summaryDate } },
     create: {
-      date: summaryDate,
-      businessId,
-      totalOrders,
-      totalRevenue,
-      totalExpense,
-      totalMessages: messagesCount,
-      newCustomers,
-      openConversations,
+      date: summaryDate, businessId,
+      totalOrders, totalRevenue, totalExpense,
+      totalMessages: messagesCount, newCustomers, openConversations,
       insightText: message,
       sentAt: result.success ? new Date() : null,
     },
     update: {
-      totalOrders,
-      totalRevenue,
-      totalExpense,
-      totalMessages: messagesCount,
-      newCustomers,
-      openConversations,
+      totalOrders, totalRevenue, totalExpense,
+      totalMessages: messagesCount, newCustomers, openConversations,
       insightText: message,
       sentAt: result.success ? new Date() : null,
     },
@@ -164,38 +134,34 @@ export async function POST(req: NextRequest) {
   const headers = { "X-API-Version": API_VERSION }
 
   try {
-    // Get all businesses with their WhatsApp accounts
     const businesses = await prisma.business.findMany({
       include: {
-        waAccounts: {
-          where: { isActive: true },
-          take: 1,
-        },
+        twilioAccounts: { where: { isActive: true }, take: 1 },
       },
     })
 
     const results: { businessId: string; success: boolean; error?: string }[] = []
 
     for (const business of businesses) {
-      const account = business.waAccounts[0]
+      const account = business.twilioAccounts[0]
       if (!account) {
-        results.push({ businessId: business.id, success: false, error: "No WhatsApp account" })
+        results.push({ businessId: business.id, success: false, error: "No Twilio account" })
         continue
       }
 
-      // TODO: Get owner's personal phone from User.phone once schema is updated
-      // For now, send recap to the business's WhatsApp phone number (recipient is the WA account phone)
-      // This will deliver to the business WhatsApp — owner should forward to their personal phone
-      const recipientPhone = account.phoneNumberId
+      const decrypted = await getDecryptedTwilioAccount({ id: account.id })
+      if (!decrypted) {
+        results.push({ businessId: business.id, success: false, error: "Failed to decrypt auth token" })
+        continue
+      }
 
       try {
-        const decrypted = await import("@/lib/whatsapp").then((m) =>
-          m.decryptAccessToken(account.accessToken)
+        await generateRecapForBusiness(
+          business.id,
+          business.name,
+          decrypted.whatsappNumber,
+          decrypted
         )
-        await generateRecapForBusiness(business.id, business.name, recipientPhone, {
-          phoneNumberId: account.phoneNumberId,
-          accessToken: decrypted,
-        })
         results.push({ businessId: business.id, success: true })
       } catch (err) {
         const error = err instanceof Error ? err.message : String(err)
@@ -216,7 +182,6 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// GET for manual testing (bypass QStash)
 export async function GET(req: NextRequest) {
   const token = req.nextUrl.searchParams.get("token")
   if (token !== process.env.CRON_SECRET) {
@@ -225,32 +190,27 @@ export async function GET(req: NextRequest) {
 
   const businesses = await prisma.business.findMany({
     include: {
-      waAccounts: {
-        where: { isActive: true },
-        take: 1,
-      },
+      twilioAccounts: { where: { isActive: true }, take: 1 },
     },
   })
 
   const results: { businessId: string; name: string; success: boolean; error?: string }[] = []
 
   for (const business of businesses) {
-    const account = business.waAccounts[0]
+    const account = business.twilioAccounts[0]
     if (!account) {
-      results.push({ businessId: business.id, name: business.name, success: false, error: "No WhatsApp account" })
+      results.push({ businessId: business.id, name: business.name, success: false, error: "No Twilio account" })
       continue
     }
 
-    const recipientPhone = account.phoneNumberId
+    const decrypted = await getDecryptedTwilioAccount({ id: account.id })
+    if (!decrypted) {
+      results.push({ businessId: business.id, name: business.name, success: false, error: "Failed to decrypt" })
+      continue
+    }
 
     try {
-      const decrypted = await import("@/lib/whatsapp").then((m) =>
-        m.decryptAccessToken(account.accessToken)
-      )
-      await generateRecapForBusiness(business.id, business.name, recipientPhone, {
-        phoneNumberId: account.phoneNumberId,
-        accessToken: decrypted,
-      })
+      await generateRecapForBusiness(business.id, business.name, decrypted.whatsappNumber, decrypted)
       results.push({ businessId: business.id, name: business.name, success: true })
     } catch (err) {
       const error = err instanceof Error ? err.message : String(err)

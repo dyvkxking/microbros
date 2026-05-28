@@ -4,11 +4,11 @@ import bcrypt from "bcryptjs"
 import { prisma } from "@/lib/prisma"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
+import { signIn } from "@/auth"
 
 /**
- * Custom login route that checks MFA status before establishing a session.
- * Frontend calls this first — if { mfaRequired: true }, redirect to MFA verification.
- * If { mfaRequired: false }, proceed with standard NextAuth signIn.
+ * Custom login route that validates credentials against local Prisma database
+ * and establishes a session using Neon Auth.
  */
 const LoginSchema = z.object({
   email: z.string().email(),
@@ -59,21 +59,46 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Return MFA status so frontend can decide next step
+    // If MFA is enabled, return MFA required status
+    if (user.mfaEnabled) {
+      return NextResponse.json(
+        {
+          mfaRequired: true,
+          email: user.email,
+          name: user.name,
+        },
+        { status: 200, headers }
+      )
+    }
+
+    // For non-MFA users, sign in using Neon Auth's email method
+    const signInResult = await signIn.email({
+      email,
+      password,
+    })
+
+    // Check if there was an error
+    if (signInResult && typeof signInResult === "object" && "error" in signInResult) {
+      console.error("[Login] Neon Auth signIn error:", signInResult.error)
+      return NextResponse.json(
+        { error: "Authentication service error", code: "AUTH_ERROR" },
+        { status: 401, headers }
+      )
+    }
+
+    // Return success - session should be established via cookies
     return NextResponse.json(
       {
-        mfaRequired: user.mfaEnabled,
+        success: true,
+        mfaRequired: false,
         email: user.email,
         name: user.name,
-        // Frontend should:
-        // - If mfaRequired: false → call signIn("credentials", { email, password }) from next-auth/react
-        // - If mfaRequired: true → redirect to /verify-mfa?email=email for TOTP verification
       },
       { status: 200, headers }
     )
   } catch (error) {
     const err = error instanceof Error ? error.message : String(error)
-    console.error("[LoginCheck] Error:", err)
+    console.error("[Login] Error:", err)
     return NextResponse.json(
       { error: "Login failed", code: "INTERNAL_ERROR" },
       { status: 500, headers }

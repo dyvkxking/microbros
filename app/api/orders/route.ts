@@ -4,6 +4,7 @@ import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
+import { can } from "@/lib/rbac"
 import type { Prisma } from "@prisma/client"
 
 const CreateOrderSchema = z.object({
@@ -82,6 +83,11 @@ export async function POST(req: NextRequest) {
     const session = await getSession()
     if (!session) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
+    }
+
+    const userRole = (session as any)?.user?.role || ""
+    if (!can(userRole, "orders:write")) {
+      return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
     const parsed = CreateOrderSchema.safeParse(await req.json())

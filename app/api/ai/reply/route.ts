@@ -8,9 +8,10 @@ import { prisma } from "@/lib/prisma"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 import { generateWithCircuitBreaker } from "@/lib/gemini"
-import { getDecryptedWhatsAppAccount } from "@/lib/whatsapp"
+import { sendWhatsAppMessage, getDecryptedTwilioAccount } from "@/lib/twilio"
 import type { Prisma } from "@prisma/client"
 import { logger } from "@/lib/logger"
+import { can } from "@/lib/rbac"
 
 const ReplySchema = z.object({
   messageId: z.string().min(1),
@@ -86,6 +87,10 @@ export async function POST(req: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
+    const userRole = (session as any)?.user?.role || ""
+    if (!can(userRole, "ai:write")) {
+      return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
+    }
 
     const parsed = ReplySchema.safeParse(await req.json())
     if (!parsed.success) {
@@ -117,9 +122,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Get WhatsApp account with decrypted access token
-    const waAccount = await getDecryptedWhatsAppAccount({ businessId: message.conversation.businessId })
+    const waAccount = await getDecryptedTwilioAccount({ businessId: message.conversation.businessId })
     if (!waAccount) {
-      return NextResponse.json({ error: "WhatsApp account not found", code: "NOT_FOUND" }, { status: 404 })
+      return NextResponse.json({ error: "Twilio account not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
     const { config, business, products } = await getBusinessContext(message.conversation.businessId)
@@ -168,25 +173,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Message has no fromNumber", code: "INVALID_MESSAGE" }, { status: 400 })
     }
 
-    const { sendWhatsAppMessage } = await import("@/lib/whatsapp")
+    const sent = await sendWhatsAppMessage(message.fromNumber, aiReply, waAccount)
 
-    // Simulate typing delay (200-800ms) before sending reply
-    const typingDelay = Math.floor(Math.random() * 600) + 200
-    await new Promise((resolve) => setTimeout(resolve, typingDelay))
-
-    const sent = await sendWhatsAppMessage(
-      message.fromNumber,
-      aiReply,
-      waAccount.accessToken
-    )
-
-    const waResponse = sent as { messages?: { id: string }[] }
     await prisma.message.create({
       data: {
         conversationId: message.conversationId,
         direction: "OUTBOUND",
         content: aiReply,
-        waMsgId: waResponse.messages?.[0]?.id,
+        waMsgId: sent.waMsgId,
         status: "sent",
         aiReplyUsed: false,
         repliedBy: null,
@@ -228,6 +222,10 @@ export async function GET(req: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
+    const userRole = (session as any)?.user?.role || ""
+    if (!can(userRole, "ai:write")) {
+      return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
+    }
 
     const businessId = (session as any)?.user?.businessId || ""
 
@@ -239,7 +237,7 @@ export async function GET(req: NextRequest) {
         intent: { not: null },
         conversation: { businessId },
       },
-      include: { conversation: { include: { waAccount: { select: { accessToken: true } } } } },
+      include: { conversation: true },
       take: 10,
     })
 

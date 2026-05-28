@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { z } from "zod"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
+import { ROLE_HIERARCHY } from "@/lib/rbac"
 
 const UpdateConfigSchema = z.object({
   isEnabled: z.boolean().optional(),
@@ -42,13 +43,18 @@ export async function PATCH(req: NextRequest) {
   if (!success) {
     return NextResponse.json(
       { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
-      { status: 429 }
+      { status: 429, headers: { "X-RateLimit-Remaining": String(remaining), "X-RateLimit-Reset": String(reset), "X-API-Version": API_VERSION } }
     )
   }
 
   const session = await getSession()
   if (!session) {
     return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
+  }
+
+  const userRole = (session as any)?.user?.role || ""
+  if (ROLE_HIERARCHY[userRole as keyof typeof ROLE_HIERARCHY] < ROLE_HIERARCHY.admin) {
+    return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
   }
 
   const businessId = (session as any)?.user?.businessId || ""
@@ -67,5 +73,5 @@ export async function PATCH(req: NextRequest) {
     update: parsed.data,
   })
 
-  return NextResponse.json({ config: updated })
+  return NextResponse.json({ config: updated }, { headers: { "X-API-Version": API_VERSION } })
 }

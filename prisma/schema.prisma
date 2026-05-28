@@ -24,7 +24,7 @@ model Business {
   updatedAt DateTime @updatedAt
 
   users          User[]
-  waAccounts     WhatsAppAccount[]
+  twilioAccounts TwilioAccount[]
   customers      Customer[]
   conversations  Conversation[]
   orders         Order[]
@@ -32,6 +32,7 @@ model Business {
   flows          Flow[]
   escalations    EscalationRule[]
   dailySummaries DailySummary[]
+  aiAutoReplyConfig AIAutoReplyConfig?
 }
 
 // NextAuth required models
@@ -89,21 +90,22 @@ model VerificationToken {
 }
 
 // ============================================
-// WHATSAPP
+// TWILIO WHATSAPP
 // ============================================
 
-model WhatsAppAccount {
-  id                 String         @id @default(cuid())
-  phoneNumberId      String         @unique
-  waBusinessAcct     String
-  businessName       String?
-  accessToken        String
-  webhookVerifyToken String         @default(cuid())
-  isActive           Boolean        @default(true)
-  businessId         String
-  business           Business       @relation(fields: [businessId], references: [id])
-  createdAt          DateTime       @default(now())
-  updatedAt          DateTime       @updatedAt
+model TwilioAccount {
+  id                  String         @id @default(cuid())
+  accountSid          String         @unique
+  authToken           String
+  whatsappNumber      String
+  messagingServiceSid String?
+  businessName        String?
+  webhookVerifyToken  String         @default(cuid())
+  isActive            Boolean        @default(true)
+  businessId          String
+  business            Business       @relation(fields: [businessId], references: [id])
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
   conversations      Conversation[]
 }
 
@@ -132,8 +134,8 @@ model Customer {
 
 model Conversation {
   id            String          @id @default(cuid())
-  waAccountId   String
-  waAccount     WhatsAppAccount @relation(fields: [waAccountId], references: [id])
+  twilioAccountId   String
+  twilioAccount     TwilioAccount @relation(fields: [twilioAccountId], references: [id])
   customerId    String
   customer      Customer        @relation(fields: [customerId], references: [id])
   businessId    String
@@ -300,6 +302,7 @@ model DailySummary {
 model AIAutoReplyConfig {
   id               String   @id @default(cuid())
   businessId       String   @unique
+  business         Business @relation(fields: [businessId], references: [id])
   isEnabled        Boolean  @default(true)
   tone             String   @default("friendly")
   sopContext       String?

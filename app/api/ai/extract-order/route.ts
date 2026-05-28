@@ -6,6 +6,7 @@ import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 import type { Prisma } from "@prisma/client"
 import { logger } from "@/lib/logger"
+import { can } from "@/lib/rbac"
 
 const ExtractOrderSchema = z.object({
   messageId: z.string().min(1),
@@ -57,6 +58,10 @@ export async function POST(req: NextRequest) {
     const session = await getSession()
     if (!session) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
+    }
+    const userRole = (session as any)?.user?.role || ""
+    if (!can(userRole, "ai:write")) {
+      return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
     const parsed = ExtractOrderSchema.safeParse(await req.json())
@@ -180,6 +185,10 @@ export async function GET(req: NextRequest) {
     const session = await getSession()
     if (!session) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
+    }
+    const userRole = (session as any)?.user?.role || ""
+    if (!can(userRole, "ai:write")) {
+      return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
     const businessId = (session as any)?.user?.businessId || ""

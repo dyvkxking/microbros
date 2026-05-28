@@ -14,11 +14,17 @@ const ChangePasswordSchema = z.object({
 
 export async function POST(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "change-password")
-  const { success } = rateLimit(rateLimitKey, 5, 60 * 1000) // 5 attempts per minute
+  const { success, remaining, reset } = rateLimit(rateLimitKey, 5, 60 * 1000)
+  const headers = {
+    "X-RateLimit-Limit": "5",
+    "X-RateLimit-Remaining": String(remaining),
+    "X-RateLimit-Reset": String(reset),
+    "X-API-Version": API_VERSION,
+  }
   if (!success) {
     return NextResponse.json(
       { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
-      { status: 429 }
+      { status: 429, headers }
     )
   }
 
@@ -32,7 +38,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Invalid request", code: "VALIDATION_ERROR", details: parsed.error.flatten() },
-      { status: 400 }
+      { status: 400, headers }
     )
   }
 
@@ -40,14 +46,14 @@ export async function POST(req: NextRequest) {
 
   const user = await prisma.user.findUnique({ where: { id: userId } })
   if (!user) {
-    return NextResponse.json({ error: "User not found", code: "NOT_FOUND" }, { status: 404 })
+    return NextResponse.json({ error: "User not found", code: "NOT_FOUND" }, { status: 404, headers })
   }
 
   const validPassword = await bcrypt.compare(currentPassword, user.password)
   if (!validPassword) {
     return NextResponse.json(
       { error: "Current password is incorrect", code: "INVALID_PASSWORD" },
-      { status: 401 }
+      { status: 401, headers }
     )
   }
 
@@ -65,10 +71,6 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json(
     { success: true, message: "Password changed. All other sessions have been invalidated." },
-    {
-      headers: {
-        "X-API-Version": API_VERSION,
-      },
-    }
+    { headers }
   )
 }

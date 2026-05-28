@@ -4,6 +4,7 @@ import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
+import { can } from "@/lib/rbac"
 
 const ManualEscalateSchema = z.object({
   reason: z.string().optional(),
@@ -27,6 +28,10 @@ export async function POST(
     const session = await getSession()
     if (!session) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
+    }
+    const userRole = (session as any)?.user?.role || ""
+    if (!can(userRole, "escalation:write")) {
+      return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
     const { id } = await params

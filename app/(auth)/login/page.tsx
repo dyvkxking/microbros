@@ -3,7 +3,6 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { signIn } from "next-auth/react"
 import { Eye, EyeOff, Loader2 } from "lucide-react"
 
 export default function LoginPage() {
@@ -20,42 +19,30 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      // Step 1: Check MFA status
+      // Call the custom login endpoint that validates against Prisma and creates session
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       })
+
       const data = await res.json()
 
       if (!res.ok) {
-        setError(data.error || "Login failed")
+        setError(data.error || "Email atau password salah")
         setLoading(false)
         return
       }
 
-      // Step 2: If MFA required, redirect to MFA page
       if (data.mfaRequired) {
         router.push(`/verify-mfa?email=${encodeURIComponent(email)}`)
         return
       }
 
-      // Step 3: No MFA — sign in with NextAuth
-      const result = await signIn("credentials", {
-        email,
-        password,
-        redirect: false,
-      })
-
-      if (result?.error) {
-        setError("Invalid credentials")
-        setLoading(false)
-        return
-      }
-
+      // Login successful - redirect to dashboard
       router.push("/dashboard")
-    } catch {
-      setError("Something went wrong. Please try again.")
+    } catch (err) {
+      setError("Terjadi kesalahan saat masuk")
       setLoading(false)
     }
   }

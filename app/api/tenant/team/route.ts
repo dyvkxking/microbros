@@ -2,12 +2,17 @@ import { NextRequest, NextResponse } from "next/server"
 import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { z } from "zod"
+import { can } from "@/lib/rbac"
 
 const inviteSchema = z.object({ email: z.string().email(), name: z.string(), role: z.string().default("staff") })
 
 export async function GET(req: NextRequest) {
   const session = await getSession()
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const userRole = (session as any)?.user?.role || ""
+  if (!can(userRole, "team:read")) {
+    return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
+  }
   const businessId = (session as any)?.user?.businessId || ""
   const users = await prisma.user.findMany({ where: { businessId }, select: { id: true, email: true, name: true, role: true, createdAt: true } })
   return NextResponse.json({ users })

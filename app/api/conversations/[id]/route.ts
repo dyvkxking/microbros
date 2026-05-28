@@ -23,7 +23,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       where: { id, deletedAt: null },
       include: {
         customer: true,
-        waAccount: { select: { id: true, phoneNumberId: true, businessName: true } },
+        twilioAccount: { select: { id: true, whatsappNumber: true, businessName: true } },
         messages: {
           orderBy: { createdAt: "asc" },
           select: {
@@ -62,10 +62,16 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   // Rate limiting
   const rateLimitKey = getRateLimitKey(req, "conversations-patch")
   const { success, remaining, reset } = rateLimit(rateLimitKey, 50, 60000)
+  const headers = {
+    "X-RateLimit-Limit": "50",
+    "X-RateLimit-Remaining": String(remaining),
+    "X-RateLimit-Reset": String(reset),
+    "X-API-Version": API_VERSION,
+  }
   if (!success) {
     return NextResponse.json(
       { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
-      { status: 429, headers: { "X-RateLimit-Remaining": String(remaining), "X-RateLimit-Reset": String(reset), "X-API-Version": API_VERSION } }
+      { status: 429, headers }
     )
   }
 
@@ -81,7 +87,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (!parsed.success) {
       return NextResponse.json(
         { error: "Invalid request", code: "VALIDATION_ERROR", details: parsed.error.flatten() },
-        { status: 400 }
+        { status: 400, headers }
       )
     }
 
@@ -89,13 +95,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     const conversation = await prisma.conversation.findUnique({ where: { id, deletedAt: null } })
     if (!conversation) {
-      return NextResponse.json({ error: "Conversation not found", code: "NOT_FOUND" }, { status: 404 })
+      return NextResponse.json({ error: "Conversation not found", code: "NOT_FOUND" }, { status: 404, headers })
     }
 
     const userBusinessId = (session as any)?.user?.businessId
-    if (!userBusinessId) return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
+    if (!userBusinessId) return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403, headers })
     if (conversation.businessId !== userBusinessId) {
-      return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
+      return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403, headers })
     }
 
     const updateData: Record<string, unknown> = {}
@@ -107,10 +113,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       data: updateData
     })
 
-    return NextResponse.json({ conversation: updated })
+    return NextResponse.json({ conversation: updated }, { headers })
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error))
     console.error("Conversation PATCH error:", err.message)
-    return NextResponse.json({ error: "Failed to update conversation", code: "INTERNAL_ERROR" }, { status: 500 })
+    return NextResponse.json({ error: "Failed to update conversation", code: "INTERNAL_ERROR" }, { status: 500, headers })
   }
 }

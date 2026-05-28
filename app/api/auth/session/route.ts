@@ -1,5 +1,5 @@
 /**
- * GET /api/auth/session — get active session count for current user
+ * GET /api/auth/session — get active session count + user role for client
  * POST /api/auth/session — logout all devices
  */
 import { NextRequest, NextResponse } from "next/server"
@@ -13,9 +13,12 @@ export async function GET(req: NextRequest) {
   }
 
   const userId = (session as any)?.user?.id || ""
+  const role = (session as any)?.user?.role || "staff"
+  const name = (session as any)?.user?.name || ""
+  const email = (session as any)?.user?.email || ""
   const count = await getActiveSessionsCount(userId)
 
-  return NextResponse.json({ activeSessions: count })
+  return NextResponse.json({ activeSessions: count, role, name, email })
 }
 
 export async function POST(req: NextRequest) {

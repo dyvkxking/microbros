@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
 
     const { name, email, password, businessName } = parsed.data
 
-    // Check if email already exists
+    // Check if email already exists in local DB
     const existingUser = await prisma.user.findUnique({ where: { email } })
     if (existingUser) {
       return NextResponse.json(
@@ -49,15 +49,40 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Create business first
+    // Register user in Neon Auth
+    const neonAuthUrl = process.env.NEON_AUTH_BASE_URL
+    if (!neonAuthUrl) {
+      return NextResponse.json(
+        { error: "Auth service not configured", code: "CONFIG_ERROR" },
+        { status: 500 }
+      )
+    }
+
+    const neonSignUpRes = await fetch(`${neonAuthUrl}/sign-up/email`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, name }),
+    })
+
+    const neonSignUpData = await neonSignUpRes.json()
+
+    if (!neonSignUpRes.ok) {
+      console.error("Neon Auth sign-up error:", neonSignUpData)
+      return NextResponse.json(
+        { error: neonSignUpData.message || "Registration failed in auth service", code: "AUTH_SIGNUP_FAILED" },
+        { status: 400 }
+      )
+    }
+
+    // Create business first (after successful Neon Auth registration)
     const business = await prisma.business.create({
       data: { name: businessName },
     })
 
-    // Hash password
+    // Hash password for local storage (backup in case Neon Auth is unavailable)
     const hashedPassword = await bcrypt.hash(password, 12)
 
-    // Create owner user
+    // Create owner user in local DB
     const user = await prisma.user.create({
       data: {
         name,
@@ -67,10 +92,6 @@ export async function POST(req: NextRequest) {
         businessId: business.id,
       },
     })
-
-    // Note: Auto-login after registration disabled pending Neon Auth credentials flow verification
-    // Frontend should redirect to login page after successful registration
-    // TODO: Verify signIn("credentials") works with Neon Auth before re-enabling
 
     return NextResponse.json(
       {

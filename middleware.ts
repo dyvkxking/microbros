@@ -8,6 +8,15 @@ export default auth.middleware({
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|api/auth|api/webhook|api/cron|api/owner|api/health|api/ready).*)",
+    "/dashboard/:path*",
+    "/conversations/:path*",
+    "/customers/:path*",
+    "/orders/:path*",
+    "/settings/:path*",
+    "/bulk-message/:path*",
+    "/ai-insights/:path*",
+    "/add-customer/:path*",
+    "/add-order/:path*",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\..*$).*)",
   ],
 }

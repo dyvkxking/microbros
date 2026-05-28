@@ -33,20 +33,23 @@ export default function RegisterPage() {
     setLoading(true)
 
     try {
-      const res = await fetch("/api/auth/register", {
+      // Register user in Neon Auth
+      const registerRes = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, password, businessName }),
       })
-      const data = await res.json()
+      const registerData = await registerRes.json()
 
-      if (!res.ok) {
-        setError(data.error || "Registration failed")
+      if (!registerRes.ok) {
+        setError(registerData.error || "Registration failed")
         setLoading(false)
         return
       }
 
-      router.push(`/verify-email?email=${encodeURIComponent(email)}`)
+      // After successful local registration, redirect to login
+      // The user can then log in with their credentials
+      router.push("/login?registered=true")
     } catch {
       setError("Something went wrong. Please try again.")
       setLoading(false)
