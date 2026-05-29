@@ -17,6 +17,6 @@ export const config = {
     "/ai-insights/:path*",
     "/add-customer/:path*",
     "/add-order/:path*",
-    "/((?!_next/static|_next/image|favicon.ico|.*\\..*$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\..*|/$|/about|/pricing|/how-it-works|/product|/solutions|/use-cases$).*)",
   ],
 }

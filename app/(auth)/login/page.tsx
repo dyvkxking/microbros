@@ -19,7 +19,6 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      // Call the custom login endpoint that validates against Prisma and creates session
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -39,9 +38,8 @@ export default function LoginPage() {
         return
       }
 
-      // Login successful - redirect to dashboard
       router.push("/dashboard")
-    } catch (err) {
+    } catch {
       setError("Terjadi kesalahan saat masuk")
       setLoading(false)
     }
@@ -67,6 +65,14 @@ export default function LoginPage() {
 
         {/* Card */}
         <div className="bg-card rounded-xl border border-border p-6 shadow-card">
+          {/* Create account CTA */}
+          <div className="mb-5 p-3 rounded-lg border border-primary/20 bg-primary/5 text-center">
+            <p className="text-xs text-on-surface-variant mb-1.5">New to BalasBro.ai?</p>
+            <Link href="/register" className="text-sm font-semibold text-primary hover:text-primary-600 transition-colors">
+              Create a free account →
+            </Link>
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-on-surface mb-1.5">Email</label>
@@ -129,13 +135,6 @@ export default function LoginPage() {
             </Link>
           </div>
         </div>
-
-        <p className="text-center text-sm text-on-surface-variant mt-6">
-          Don&apos;t have an account?{" "}
-          <Link href="/register" className="text-primary hover:text-primary-600 font-medium transition-colors">
-            Create one
-          </Link>
-        </p>
       </div>
     </div>
   )
