@@ -1,15 +1,13 @@
 "use client"
 
 import { useEffect } from "react"
-import { signOut } from "next-auth/react"
 import { Loader2 } from "lucide-react"
 
 export default function LogoutPage() {
   useEffect(() => {
-    signOut({ redirect: false })
-    setTimeout(() => {
+    fetch("/api/auth/logout", { method: "POST" }).then(() => {
       window.location.href = "/"
-    }, 500)
+    })
   }, [])
 
   return (

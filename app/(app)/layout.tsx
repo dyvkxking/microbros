@@ -10,9 +10,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   const user = {
-    name: (session as any)?.user?.name || "",
-    email: (session as any)?.user?.email || "",
-    role: (session as any)?.user?.role || "staff",
+    name: (session as any)?.name || (session as any)?.email?.split("@")[0] || "User",
+    email: (session as any)?.email || "",
+    role: (session as any)?.role || "staff",
   }
 
   return (

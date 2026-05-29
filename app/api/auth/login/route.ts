@@ -4,12 +4,8 @@ import bcrypt from "bcryptjs"
 import { prisma } from "@/lib/prisma"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
-import { signIn } from "@/auth"
+import { createSession, setSessionCookie } from "@/lib/session"
 
-/**
- * Custom login route that validates credentials against local Prisma database
- * and establishes a session using Neon Auth.
- */
 const LoginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
@@ -27,7 +23,7 @@ export async function POST(req: NextRequest) {
 
   if (!success) {
     return NextResponse.json(
-      { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
+      { error: "Too many attempts. Please try again later.", code: "RATE_LIMIT_EXCEEDED" },
       { status: 429, headers }
     )
   }
@@ -43,7 +39,10 @@ export async function POST(req: NextRequest) {
 
     const { email, password } = parsed.data
 
-    const user = await prisma.user.findUnique({ where: { email } })
+    const user = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true, email: true, name: true, password: true, role: true, businessId: true },
+    })
     if (!user) {
       return NextResponse.json(
         { error: "Invalid credentials", code: "INVALID_CREDENTIALS" },
@@ -59,43 +58,20 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // If MFA is enabled, return MFA required status
-    if (user.mfaEnabled) {
-      return NextResponse.json(
-        {
-          mfaRequired: true,
-          email: user.email,
-          name: user.name,
-        },
-        { status: 200, headers }
-      )
-    }
-
-    // For non-MFA users, sign in using Neon Auth's email method
-    const signInResult = await signIn.email({
-      email,
-      password,
+    const token = await createSession({
+      userId: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      businessId: user.businessId,
     })
 
-    // Check if there was an error
-    if (signInResult && typeof signInResult === "object" && "error" in signInResult) {
-      console.error("[Login] Neon Auth signIn error:", signInResult.error)
-      return NextResponse.json(
-        { error: "Authentication service error", code: "AUTH_ERROR" },
-        { status: 401, headers }
-      )
-    }
-
-    // Return success - session should be established via cookies
-    return NextResponse.json(
-      {
-        success: true,
-        mfaRequired: false,
-        email: user.email,
-        name: user.name,
-      },
+    const response = NextResponse.json(
+      { success: true, email: user.email, name: user.name },
       { status: 200, headers }
     )
+    setSessionCookie(response, token)
+    return response
   } catch (error) {
     const err = error instanceof Error ? error.message : String(error)
     console.error("[Login] Error:", err)

@@ -1,34 +1,25 @@
 /**
- * GET /api/auth/session — get active session count + user role for client
- * POST /api/auth/session — logout all devices
+ * GET /api/auth/session — get active session info for client
+ * POST /api/auth/session — logout (clear session cookie)
  */
 import { NextRequest, NextResponse } from "next/server"
-import { getSession } from "@/auth"
-import { logoutAllDevices, getActiveSessionsCount } from "@/lib/session-manager"
+import { getSessionFromCookie, clearSessionCookie } from "@/lib/session"
 
-export async function GET(req: NextRequest) {
-  const session = await getSession()
+export async function GET(_req: NextRequest) {
+  const session = await getSessionFromCookie()
   if (!session) {
     return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
   }
 
-  const userId = (session as any)?.user?.id || ""
-  const role = (session as any)?.user?.role || "staff"
-  const name = (session as any)?.user?.name || ""
-  const email = (session as any)?.user?.email || ""
-  const count = await getActiveSessionsCount(userId)
-
-  return NextResponse.json({ activeSessions: count, role, name, email })
+  return NextResponse.json({
+    name: session.name,
+    email: session.email,
+    role: session.role,
+  })
 }
 
-export async function POST(req: NextRequest) {
-  const session = await getSession()
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
-  }
-
-  const userId = (session as any)?.user?.id || ""
-  await logoutAllDevices(userId)
-
-  return NextResponse.json({ success: true, message: "All devices logged out" })
+export async function POST(_req: NextRequest) {
+  const response = NextResponse.json({ success: true })
+  clearSessionCookie(response)
+  return response
 }

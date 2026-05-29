@@ -1,23 +1,19 @@
 import { createNeonAuth } from "@neondatabase/auth/next/server"
+import { getSessionFromCookie, type SessionPayload } from "./lib/session"
 
-// Type assertion because the @neondatabase/auth types are incomplete
-// The actual return has handler, middleware, getSession, signIn, signOut etc.
+// Neon Auth — used for API route handler (OAuth, password reset, etc.)
 const neonAuth = createNeonAuth({
-  baseUrl: process.env.NEON_AUTH_BASE_URL!,
+  baseUrl: process.env.NEON_AUTH_BASE_URL ?? "https://auth.neon.tech",
   cookies: {
     secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET!,
     sessionDataTtl: 30 * 24 * 60 * 60,
   },
-}) as ReturnType<typeof createNeonAuth> & {
-  handler: () => { GET: Function; POST: Function; PUT: Function; DELETE: Function; PATCH: Function }
-  middleware: Function
-  getSession: () => Promise<unknown>
-  signIn: { email: (credentials: { email: string; password: string }) => Promise<unknown> }
-  signOut: () => Promise<unknown>
-}
+})
 
 export const auth = neonAuth
 export const handler = neonAuth.handler
-export const getSession = neonAuth.getSession
-export const signIn = neonAuth.signIn
-export const signOut = neonAuth.signOut
+
+// Simple JWT session — used for login session management
+export async function getSession(): Promise<SessionPayload | null> {
+  return getSessionFromCookie()
+}
