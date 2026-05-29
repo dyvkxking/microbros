@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const session = await getSession()
-    if (!(session as any)?.user?.id) {
+    if (!(session as any).id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
     }
 
     const { token, password } = parsed.data
-    const userId = (session as any)?.user.id
+    const userId = (session as any).id
 
     const user = await prisma.user.findUnique({ where: { id: userId } })
     if (!user) {

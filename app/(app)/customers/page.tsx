@@ -3,7 +3,17 @@
 import { useState } from "react"
 import Link from "next/link"
 import useSWR from "swr"
-import { Search, Plus, Phone, Mail, Loader2, MessageSquare } from "lucide-react"
+import {
+  Search,
+  Plus,
+  Phone,
+  MessageSquare,
+  Loader2,
+  MoreHorizontal,
+  Mail,
+  Clock,
+} from "lucide-react"
+import { Avatar, StatusBadge, Card } from "@/components/design-system"
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
@@ -30,15 +40,21 @@ function formatDate(dateStr: string): string {
 }
 
 function formatRelativeTime(dateStr: string | null): string {
-  if (!dateStr) return "Never"
+  if (!dateStr) return "—"
   const diff = Date.now() - new Date(dateStr).getTime()
   const min = Math.floor(diff / 60000)
-  if (min < 60) return `${min}m ago`
+  if (min < 60) return `${min}m`
   const h = Math.floor(min / 60)
-  if (h < 24) return `${h}h ago`
+  if (h < 24) return `${h}j`
   const d = Math.floor(h / 24)
-  return `${d}d ago`
+  return `${d}d`
 }
+
+const tabs = [
+  { label: "Semua", value: "all" },
+  { label: "Aktif", value: "active" },
+  { label: "Nonaktif", value: "inactive" },
+]
 
 export default function CustomersPage() {
   const [search, setSearch] = useState("")
@@ -52,48 +68,53 @@ export default function CustomersPage() {
   const customers = data?.customers || []
 
   const filtered = customers.filter((c) => {
-    const matchesSearch =
+    const searchMatch =
       (c.name || c.phone).toLowerCase().includes(search.toLowerCase()) ||
       c.phone.includes(search)
     const hasActivity = c._count.conversations > 0 || c._count.orders > 0
-    const matchesTab =
+    const tabMatch =
       activeTab === "all" ||
       (activeTab === "active" && hasActivity) ||
       (activeTab === "inactive" && !hasActivity)
-    return matchesSearch && matchesTab
+    return searchMatch && tabMatch
   })
 
+  const activeCount = customers.filter(
+    (c) => c._count.conversations > 0 || c._count.orders > 0
+  ).length
+
   return (
-    <div className="flex flex-col h-full">
+    <div className="min-h-screen bg-[#fafaf8]">
       {/* Header */}
-      <div className="px-6 py-4 border-b border-border bg-card">
+      <div className="bg-white border-b border-[#e5e2dd] px-6 py-4">
         <div className="flex items-center justify-between mb-4">
-          <h1
-            className="text-xl font-semibold text-on-surface"
-            style={{ fontFamily: "Instrument Serif, serif" }}
-          >
-            Pelanggan
-          </h1>
-          <button className="px-4 py-2 bg-primary hover:bg-primary-600 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2">
+          <div>
+            <h1
+              className="text-2xl font-semibold text-[#111111]"
+              style={{ fontFamily: "'Instrument Serif', serif" }}
+            >
+              Pelanggan
+            </h1>
+            <p className="text-sm text-[#8a8580] mt-0.5">
+              {data?.total || 0} pelanggan • {activeCount} aktif
+            </p>
+          </div>
+          <button className="flex items-center gap-2 px-4 py-2.5 bg-[#3a7a55] hover:bg-[#1a5e3a] text-white text-sm font-semibold rounded-xl transition-colors shadow-sm">
             <Plus size={16} />
             Tambah Pelanggan
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex items-center gap-1 border-b border-border -mb-4">
-          {[
-            { label: "Semua", value: "all" },
-            { label: "Aktif", value: "active" },
-            { label: "Nonaktif", value: "inactive" },
-          ].map((tab) => (
+        <div className="flex items-center gap-1 border-b border-[#e5e2dd] -mb-4">
+          {tabs.map((tab) => (
             <button
               key={tab.value}
               onClick={() => setActiveTab(tab.value)}
-              className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+              className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-all ${
                 activeTab === tab.value
-                  ? "border-primary text-primary"
-                  : "border-transparent text-muted-foreground hover:text-on-surface"
+                  ? "border-[#3a7a55] text-[#3a7a55]"
+                  : "border-transparent text-[#8a8580] hover:text-[#111111]"
               }`}
             >
               {tab.label}
@@ -103,106 +124,138 @@ export default function CustomersPage() {
       </div>
 
       {/* Search */}
-      <div className="px-6 py-3 border-b border-border bg-background">
-        <div className="relative">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+      <div className="px-6 py-3 bg-white border-b border-[#e5e2dd]">
+        <div className="relative max-w-sm">
+          <Search
+            size={14}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8580]"
+          />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama atau nomor telepon..."
-            className="w-full pl-9 pr-4 py-2 rounded-lg border border-border bg-background text-on-surface text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+            className="w-full pl-8 pr-4 py-2 rounded-xl border border-[#e5e2dd] bg-[#fafaf8] text-[#111111] text-sm placeholder:text-[#8a8580] focus:outline-none focus:ring-2 focus:ring-[#3a7a55]/20 focus:border-[#3a7a55] transition-all"
           />
         </div>
       </div>
 
       {/* Table */}
-      <div className="flex-1 overflow-auto">
-        {isLoading ? (
-          <div className="flex items-center justify-center h-32">
-            <Loader2 size={20} className="animate-spin text-muted-foreground" />
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-64 text-center px-6">
-            <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mb-3">
-              <MessageSquare size={24} className="text-muted-foreground" />
+      <div className="px-6 py-4">
+        <div className="bg-white rounded-2xl border border-[#e5e2dd] overflow-hidden">
+          {isLoading ? (
+            <div className="flex items-center justify-center h-48">
+              <Loader2 size={20} className="animate-spin text-[#8a8580]" />
             </div>
-            <p className="text-sm font-medium text-on-surface">Belum ada pelanggan</p>
-            <p className="text-xs text-muted-foreground mt-1">Pelanggan akan muncul setelah ada percakapan</p>
-          </div>
-        ) : (
-          <table className="w-full">
-            <thead className="bg-background sticky top-0">
-              <tr className="text-left text-xs font-medium text-muted-foreground uppercase tracking-wide border-b border-border">
-                <th className="px-6 py-3">Pelanggan</th>
-                <th className="px-6 py-3">Kontak</th>
-                <th className="px-6 py-3">Pesanan</th>
-                <th className="px-6 py-3">Percakapan</th>
-                <th className="px-6 py-3">Terakhir Aktif</th>
-                <th className="px-6 py-3">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {filtered.map((customer) => {
-                const hasActivity = customer._count.conversations > 0 || customer._count.orders > 0
-                return (
-                  <tr key={customer.id} className="hover:bg-accent transition-colors">
-                    <td className="px-6 py-4">
-                      <Link
-                        href={`/customers/${customer.id}`}
-                        className="flex items-center gap-3"
-                      >
-                        <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary text-sm font-medium">
-                          {(customer.name || customer.phone).charAt(0)}
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-on-surface">
-                            {customer.name || customer.phone}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            Sejak {formatDate(customer.createdAt)}
-                          </p>
-                        </div>
-                      </Link>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-1.5">
-                        <Phone size={12} className="text-muted-foreground" />
-                        <span className="text-sm text-on-surface">{customer.phone}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="text-sm font-medium text-on-surface">
-                        {customer._count.orders}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="text-sm font-medium text-on-surface">
-                        {customer._count.conversations}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="text-sm text-on-surface-variant">
-                        {formatRelativeTime(customer.lastMessageAt)}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span
-                        className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                          hasActivity
-                            ? "bg-green-100 text-green-700"
-                            : "bg-gray-100 text-gray-500"
-                        }`}
-                      >
-                        {hasActivity ? "Aktif" : "Nonaktif"}
-                      </span>
-                    </td>
+          ) : filtered.length === 0 ? (
+            <div className="py-12 text-center">
+              <div className="w-12 h-12 rounded-2xl bg-[#f0ede8] flex items-center justify-center mx-auto mb-3">
+                <MessageSquare size={20} className="text-[#8a8580]" />
+              </div>
+              <p className="text-sm font-semibold text-[#111111]">Belum ada pelanggan</p>
+              <p className="text-xs text-[#8a8580] mt-1">
+                Pelanggan akan muncul setelah ada percakapan
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-[#e5e2dd]">
+                    <th className="px-5 py-3 text-left text-xs font-semibold text-[#8a8580] uppercase tracking-wide">
+                      Pelanggan
+                    </th>
+                    <th className="px-5 py-3 text-left text-xs font-semibold text-[#8a8580] uppercase tracking-wide">
+                      Kontak
+                    </th>
+                    <th className="px-5 py-3 text-center text-xs font-semibold text-[#8a8580] uppercase tracking-wide">
+                      Pesanan
+                    </th>
+                    <th className="px-5 py-3 text-center text-xs font-semibold text-[#8a8580] uppercase tracking-wide">
+                      Percakapan
+                    </th>
+                    <th className="px-5 py-3 text-left text-xs font-semibold text-[#8a8580] uppercase tracking-wide">
+                      Terakhir Aktif
+                    </th>
+                    <th className="px-5 py-3 text-left text-xs font-semibold text-[#8a8580] uppercase tracking-wide">
+                      Status
+                    </th>
+                    <th className="px-5 py-3"></th>
                   </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        )}
+                </thead>
+                <tbody className="divide-y divide-[#f0ede8]">
+                  {filtered.map((customer) => {
+                    const hasActivity =
+                      customer._count.conversations > 0 || customer._count.orders > 0
+                    return (
+                      <tr
+                        key={customer.id}
+                        className="hover:bg-[#f5f4f0]/50 transition-colors"
+                      >
+                        <td className="px-5 py-4">
+                          <Link href={`/customers/${customer.id}`} className="flex items-center gap-3">
+                            <Avatar
+                              name={customer.name || customer.phone}
+                              size="md"
+                            />
+                            <div>
+                              <p className="text-sm font-semibold text-[#111111]">
+                                {customer.name || customer.phone}
+                              </p>
+                              <p className="text-xs text-[#8a8580] mt-0.5">
+                                Sejak {formatDate(customer.createdAt)}
+                              </p>
+                            </div>
+                          </Link>
+                        </td>
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-1.5">
+                            <Phone size={12} className="text-[#8a8580]" />
+                            <span className="text-sm text-[#404942]">{customer.phone}</span>
+                          </div>
+                        </td>
+                        <td className="px-5 py-4 text-center">
+                          <span className="text-sm font-semibold text-[#111111]">
+                            {customer._count.orders}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4 text-center">
+                          <span className="text-sm font-semibold text-[#111111]">
+                            {customer._count.conversations}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-1.5">
+                            <Clock size={12} className="text-[#8a8580]" />
+                            <span className="text-sm text-[#8a8580]">
+                              {formatRelativeTime(customer.lastMessageAt)}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-5 py-4">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
+                              hasActivity
+                                ? "bg-[#dcfce7] text-[#16a34a]"
+                                : "bg-[#f0ede8] text-[#6b6b6b]"
+                            }`}
+                          >
+                            {hasActivity ? "Aktif" : "Nonaktif"}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4">
+                          <button className="p-1.5 rounded-lg hover:bg-[#f0ede8] text-[#8a8580] transition-colors">
+                            <MoreHorizontal size={16} />
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

@@ -28,10 +28,10 @@ export async function POST(req: NextRequest) {
 
   try {
     const session = await getSession()
-    if (!(session as any)?.user?.id) {
+    if (!(session as any).id) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
-    const userRole = (session as any)?.user?.role || ""
+    const userRole = (session as any).role || ""
     if (userRole !== "owner") {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }

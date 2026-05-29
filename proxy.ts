@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getSessionFromRequest } from "./lib/session"
+import { auth } from "./auth"
 
 export async function proxy(req: NextRequest) {
-  const session = await getSessionFromRequest(req)
+  const session = await auth.getSession()
 
   if (!session) {
     const loginUrl = new URL("/login", req.url)
     loginUrl.searchParams.set("redirect", req.nextUrl.pathname)
-    return NextResponse.redirect(loginUrl)
+    return NextResponse.redirect(loginUrl.toString())
   }
 
   return NextResponse.next()

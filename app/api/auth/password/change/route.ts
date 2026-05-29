@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import bcrypt from "bcryptjs"
-import { getSession } from "@/auth"
+import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
-import { logoutAllDevices } from "@/lib/session-manager"
 import { API_VERSION } from "@/lib/api-version"
 
 const ChangePasswordSchema = z.object({
@@ -28,12 +27,12 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const session = await getSession()
+  const session = await auth.getSession()
   if (!session) {
     return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
   }
 
-  const userId = (session as any)?.user?.id || ""
+  const userId = (session as any).id
   const parsed = ChangePasswordSchema.safeParse(await req.json())
   if (!parsed.success) {
     return NextResponse.json(
@@ -62,15 +61,11 @@ export async function POST(req: NextRequest) {
     where: { id: userId },
     data: {
       password: hashedPassword,
-      passwordVersion: { increment: 1 },
     },
   })
 
-  // Invalidate all other sessions (logout from all devices except current)
-  await logoutAllDevices(userId)
-
   return NextResponse.json(
-    { success: true, message: "Password changed. All other sessions have been invalidated." },
+    { success: true, message: "Password changed successfully." },
     { headers }
   )
 }

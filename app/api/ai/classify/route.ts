@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
-import { getSession } from "@/auth"
+import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
@@ -40,12 +40,16 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const session = await getSession()
+    const session = await auth.getSession()
     if (!session) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
-    const userRole = (session as any)?.user?.role || ""
-    if (!can(userRole, "ai:write")) {
+    const userId = (session as any).id
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true, businessId: true },
+    })
+    if (!user || !can(user.role, "ai:write")) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
@@ -67,8 +71,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Message not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
-    const userBusinessId = (session as any)?.user?.businessId
-    if (!userBusinessId) return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
+    const userBusinessId = user.businessId
     if (message.conversation.businessId !== userBusinessId) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
@@ -185,12 +188,16 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const session = await getSession()
+    const session = await auth.getSession()
     if (!session) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
-    const userRole = (session as any)?.user?.role || ""
-    if (!can(userRole, "ai:write")) {
+    const userId = (session as any).id
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true, businessId: true },
+    })
+    if (!user || !can(user.role, "ai:write")) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
@@ -198,7 +205,7 @@ export async function GET(req: NextRequest) {
     const limit = Math.min(parseInt(searchParams.get("limit") || "50"), 200)
     const offset = parseInt(searchParams.get("offset") || "0")
 
-    const businessId = (session as any)?.user?.businessId || ""
+    const businessId = user.businessId
     const where: Record<string, unknown> = {
       intent: null,
       direction: "INBOUND",

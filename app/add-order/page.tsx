@@ -2,34 +2,50 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import useSWR from "swr"
 import { X, ShoppingCart, Plus, Trash2, Loader2 } from "lucide-react"
+
+const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
 interface Product {
   id: string
   name: string
-  price: string
-  quantity: number
+  sku: string | null
+  description: string | null
+  price: number
+  qty: number
+  imageUrl: string | null
 }
 
-const mockProducts = [
-  { id: "1", name: "Product A", price: "Rp 150.000", available: 50 },
-  { id: "2", name: "Product B", price: "Rp 75.000", available: 30 },
-  { id: "3", name: "Product C", price: "Rp 125.000", available: 20 },
-]
+interface ProductsResponse {
+  products: Product[]
+}
+
+function formatRupiah(amount: number): string {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount)
+}
 
 export default function AddOrderPage() {
   const [customerName, setCustomerName] = useState("")
   const [customerPhone, setCustomerPhone] = useState("")
   const [customerAddress, setCustomerAddress] = useState("")
-  const [items, setItems] = useState<Product[]>([])
+  const [items, setItems] = useState<{ id: string; name: string; price: number; quantity: number }[]>([])
   const [saving, setSaving] = useState(false)
 
-  function addProduct(product: typeof mockProducts[0]) {
+  const { data, isLoading } = useSWR<ProductsResponse>("/api/products", fetcher)
+  const products = data?.products || []
+
+  function addProduct(product: Product) {
     const existing = items.find((i) => i.id === product.id)
     if (existing) {
       setItems(items.map((i) => (i.id === product.id ? { ...i, quantity: i.quantity + 1 } : i)))
     } else {
-      setItems([...items, { id: product.id, name: product.name, price: product.price, quantity: 1 }])
+      setItems([...items, { id: product.id, name: product.name, price: Number(product.price), quantity: 1 }])
     }
   }
 
@@ -45,10 +61,7 @@ export default function AddOrderPage() {
     setItems(items.filter((i) => i.id !== id))
   }
 
-  const subtotal = items.reduce((sum, item) => {
-    const price = parseInt(item.price.replace(/[^\d]/g, ""))
-    return sum + price * item.quantity
-  }, 0)
+  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
   const shipping = 15000
   const total = subtotal + shipping
 
@@ -57,9 +70,22 @@ export default function AddOrderPage() {
     if (!customerName || !customerPhone || items.length === 0) return
 
     setSaving(true)
-    await new Promise((r) => setTimeout(r, 1500))
-    setSaving(false)
-    window.location.href = "/orders"
+    try {
+      await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName,
+          customerPhone,
+          customerAddress,
+          items,
+          amount: total,
+        }),
+      })
+    } finally {
+      setSaving(false)
+      window.location.href = "/orders"
+    }
   }
 
   return (
@@ -122,62 +148,74 @@ export default function AddOrderPage() {
         <div className="bg-card rounded-xl border border-border p-5">
           <h2 className="text-sm font-semibold text-on-surface mb-4">Products</h2>
 
-          {/* Available products */}
-          <div className="grid grid-cols-3 gap-3 mb-4">
-            {mockProducts.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => addProduct(p)}
-                className="p-3 border border-border rounded-lg hover:bg-accent transition-colors text-left"
-              >
-                <p className="text-sm font-medium text-on-surface">{p.name}</p>
-                <p className="text-xs text-muted-foreground">{p.price}</p>
-              </button>
-            ))}
-          </div>
-
-          {/* Selected items */}
-          {items.length > 0 ? (
-            <div className="space-y-2">
-              {items.map((item) => (
-                <div key={item.id} className="flex items-center gap-3 p-3 bg-background rounded-lg">
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-on-surface">{item.name}</p>
-                    <p className="text-xs text-muted-foreground">{item.price}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => updateQuantity(item.id, -1)}
-                      className="w-7 h-7 rounded border border-border flex items-center justify-center text-muted-foreground hover:bg-accent"
-                    >
-                      -
-                    </button>
-                    <span className="text-sm font-medium text-on-surface w-6 text-center">{item.quantity}</span>
-                    <button
-                      type="button"
-                      onClick={() => updateQuantity(item.id, 1)}
-                      className="w-7 h-7 rounded border border-border flex items-center justify-center text-muted-foreground hover:bg-accent"
-                    >
-                      +
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeItem(item.id)}
-                      className="p-1.5 text-red-400 hover:text-red-600"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                </div>
-              ))}
+          {isLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 size={20} className="animate-spin text-muted-foreground" />
+            </div>
+          ) : products.length === 0 ? (
+            <div className="text-center py-6 text-muted-foreground">
+              <p className="text-sm">No products available. Add products first.</p>
             </div>
           ) : (
-            <div className="text-center py-6 text-muted-foreground">
-              <ShoppingCart size={24} className="mx-auto mb-2 opacity-50" />
-              <p className="text-sm">No products selected</p>
-            </div>
+            <>
+              {/* Available products */}
+              <div className="grid grid-cols-3 gap-3 mb-4">
+                {products.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => addProduct(p)}
+                    className="p-3 border border-border rounded-lg hover:bg-accent transition-colors text-left"
+                  >
+                    <p className="text-sm font-medium text-on-surface">{p.name}</p>
+                    <p className="text-xs text-muted-foreground">{formatRupiah(Number(p.price))}</p>
+                  </button>
+                ))}
+              </div>
+
+              {/* Selected items */}
+              {items.length > 0 ? (
+                <div className="space-y-2">
+                  {items.map((item) => (
+                    <div key={item.id} className="flex items-center gap-3 p-3 bg-background rounded-lg">
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-on-surface">{item.name}</p>
+                        <p className="text-xs text-muted-foreground">{formatRupiah(item.price)}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.id, -1)}
+                          className="w-7 h-7 rounded border border-border flex items-center justify-center text-muted-foreground hover:bg-accent"
+                        >
+                          -
+                        </button>
+                        <span className="text-sm font-medium text-on-surface w-6 text-center">{item.quantity}</span>
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.id, 1)}
+                          className="w-7 h-7 rounded border border-border flex items-center justify-center text-muted-foreground hover:bg-accent"
+                        >
+                          +
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeItem(item.id)}
+                          className="p-1.5 text-red-400 hover:text-red-600"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-6 text-muted-foreground">
+                  <ShoppingCart size={24} className="mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">No products selected</p>
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -188,15 +226,15 @@ export default function AddOrderPage() {
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Subtotal</span>
-                <span className="text-on-surface">Rp {subtotal.toLocaleString("id-ID")}</span>
+                <span className="text-on-surface">{formatRupiah(subtotal)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Shipping</span>
-                <span className="text-on-surface">Rp {shipping.toLocaleString("id-ID")}</span>
+                <span className="text-on-surface">{formatRupiah(shipping)}</span>
               </div>
               <div className="flex justify-between font-semibold pt-2 border-t border-border">
                 <span className="text-on-surface">Total</span>
-                <span className="text-primary">Rp {total.toLocaleString("id-ID")}</span>
+                <span className="text-primary">{formatRupiah(total)}</span>
               </div>
             </div>
           </div>

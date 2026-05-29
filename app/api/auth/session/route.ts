@@ -1,25 +1,25 @@
 /**
- * GET /api/auth/session — get active session info for client
- * POST /api/auth/session — logout (clear session cookie)
+ * GET /api/auth/session — get active session (Neon Auth only)
+ * POST /api/auth/session — sign out and redirect to /
  */
 import { NextRequest, NextResponse } from "next/server"
-import { getSessionFromCookie, clearSessionCookie } from "@/lib/session"
+import { auth } from "@/auth"
 
 export async function GET(_req: NextRequest) {
-  const session = await getSessionFromCookie()
+  const session = await auth.getSession()
   if (!session) {
     return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
   }
-
   return NextResponse.json({
-    name: session.name,
-    email: session.email,
-    role: session.role,
+    user: {
+      id: (session as any).id,
+      name: (session as any).name,
+      email: (session as any).email,
+    },
   })
 }
 
-export async function POST(_req: NextRequest) {
-  const response = NextResponse.json({ success: true })
-  clearSessionCookie(response)
-  return response
+export async function POST(req: NextRequest) {
+  await auth.signOut()
+  return NextResponse.redirect(new URL("/", req.url))
 }

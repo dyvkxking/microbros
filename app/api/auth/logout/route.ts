@@ -1,14 +1,14 @@
-import { NextResponse } from "next/server"
-import { clearSessionCookie } from "@/lib/session"
+/**
+ * POST /api/auth/logout — sign out via Neon Auth and redirect to /
+ */
+import { NextRequest, NextResponse } from "next/server"
+import { auth } from "@/auth"
 
-export async function POST() {
-  const response = NextResponse.json({ success: true })
-  clearSessionCookie(response)
-  return response
+export async function POST(req: NextRequest) {
+  await auth.signOut()
+  return NextResponse.redirect(new URL("/", req.url))
 }
 
-export async function GET() {
-  const response = NextResponse.redirect(new URL("/", "http://localhost:3000"))
-  clearSessionCookie(response)
-  return response
+export async function GET(req: NextRequest) {
+  return POST(req)
 }

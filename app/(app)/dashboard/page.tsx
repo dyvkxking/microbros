@@ -3,16 +3,19 @@
 import useSWR from "swr"
 import Link from "next/link"
 import {
-  MessageSquare,
-  Users,
   ShoppingCart,
   TrendingUp,
   TrendingDown,
-  ArrowRight,
   RefreshCw,
   Send,
   BarChart3,
+  MessageSquare,
+  Users,
+  Zap,
+  ArrowRight,
+  Clock,
 } from "lucide-react"
+import { KPICard, PageHeader, StatusBadge, IntentBadge, Card } from "@/components/design-system"
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
@@ -29,6 +32,19 @@ interface Metrics {
   aiInsight: string
 }
 
+interface ActivityItem {
+  id: string
+  type: "order" | "conversation" | "customer"
+  description: string
+  time: string
+  status?: string
+  intent?: string
+}
+
+interface ActivityResponse {
+  activities: ActivityItem[]
+}
+
 function formatRupiah(num: number): string {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
@@ -38,71 +54,68 @@ function formatRupiah(num: number): string {
   }).format(num)
 }
 
-function formatTrend(trend: string): { positive: boolean; text: string } {
-  return {
-    positive: trend.startsWith("↑"),
-    text: trend,
-  }
-}
-
 export default function DashboardPage() {
   const { data: metrics, error, isLoading, mutate } = useSWR<Metrics>("/api/metrics", fetcher, {
     refreshInterval: 30000,
     revalidateOnFocus: true,
   })
 
+  const { data: activityData } = useSWR<ActivityResponse>("/api/activity", fetcher, {
+    refreshInterval: 30000,
+  })
+
+  const activities = activityData?.activities || []
+
   const kpiCards = metrics
     ? [
         {
           label: "Total Pesanan",
-          value: metrics.totalOrders.toString(),
-          change: metrics.totalOrdersTrend,
-          icon: ShoppingCart,
-          positive: metrics.totalOrdersTrend.startsWith("↑"),
+          value: metrics.totalOrders.toLocaleString("id-ID"),
+          trend: metrics.totalOrdersTrend,
+          trendPositive: metrics.totalOrdersTrend.startsWith("↑"),
+          icon: <ShoppingCart size={18} />,
         },
         {
-          label: "Total Revenue",
+          label: "Revenue",
           value: formatRupiah(metrics.totalRevenue),
-          change: metrics.revenueTrend,
-          icon: TrendingUp,
-          positive: metrics.revenueTrend.startsWith("↑"),
+          trend: metrics.revenueTrend,
+          trendPositive: metrics.revenueTrend.startsWith("↑"),
+          icon: <TrendingUp size={18} />,
         },
         {
           label: "Percakapan Aktif",
-          value: metrics.openConversations.toString(),
-          change: metrics.conversationsTrend,
-          icon: MessageSquare,
-          positive: !metrics.conversationsTrend.startsWith("↓"),
-        },
-        {
-          label: "AI Deflection Rate",
-          value: `${metrics.aiDeflectionRate}%`,
-          change: metrics.deflectionTrend,
-          icon: BarChart3,
-          positive: metrics.deflectionTrend.startsWith("↑"),
+          value: metrics.openConversations.toLocaleString("id-ID"),
+          trend: metrics.conversationsTrend,
+          trendPositive: !metrics.conversationsTrend.startsWith("↓"),
+          icon: <MessageSquare size={18} />,
         },
         {
           label: "Menunggu Respons",
-          value: metrics.waitingCount.toString(),
-          change: null,
-          icon: Users,
-          positive: false,
+          value: metrics.waitingCount.toLocaleString("id-ID"),
+          icon: <Users size={18} />,
+        },
+        {
+          label: "AI Deflection",
+          value: `${metrics.aiDeflectionRate}%`,
+          trend: metrics.deflectionTrend,
+          trendPositive: metrics.deflectionTrend.startsWith("↑"),
+          icon: <Zap size={18} />,
         },
       ]
     : []
 
   return (
-    <div className="p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
+    <div className="min-h-screen bg-[#fafaf8]">
+      {/* Top Bar */}
+      <div className="bg-white border-b border-[#e5e2dd] px-6 py-4 flex items-center justify-between">
         <div>
           <h1
-            className="text-2xl font-semibold text-on-surface"
-            style={{ fontFamily: "Instrument Serif, serif" }}
+            className="text-2xl font-semibold text-[#111111]"
+            style={{ fontFamily: "'Instrument Serif', serif" }}
           >
             Dashboard
           </h1>
-          <p className="text-sm text-on-surface-variant mt-0.5">
+          <p className="text-sm text-[#8a8580] mt-0.5">
             {new Date().toLocaleDateString("id-ID", {
               weekday: "long",
               day: "numeric",
@@ -111,120 +124,162 @@ export default function DashboardPage() {
             })}
           </p>
         </div>
-        <button
-          onClick={() => mutate()}
-          className="px-3 py-2 border border-border rounded-lg hover:bg-accent transition-colors flex items-center gap-2 text-sm text-on-surface-variant"
-        >
-          <RefreshCw size={14} />
-          Refresh
-        </button>
-      </div>
-
-      {/* KPI Cards */}
-      {isLoading ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div
-              key={i}
-              className="bg-card rounded-xl border border-border p-5 animate-pulse"
-            >
-              <div className="h-4 bg-muted rounded w-24 mb-3" />
-              <div className="h-8 bg-muted rounded w-16 mb-2" />
-              <div className="h-3 bg-muted rounded w-20" />
-            </div>
-          ))}
-        </div>
-      ) : error ? (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">
-          Gagal memuat data.{" "}
-          <button onClick={() => mutate()} className="underline font-medium">
-            Coba lagi
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => mutate()}
+            className="flex items-center gap-2 px-3 py-2 rounded-xl border border-[#e5e2dd] bg-white hover:bg-[#f5f4f0] text-[#404942] text-sm transition-all"
+          >
+            <RefreshCw size={14} />
+            Refresh
           </button>
         </div>
-      ) : metrics ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-          {kpiCards.map((card) => (
-            <div key={card.label} className="bg-card rounded-xl border border-border p-5">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-medium text-on-surface-variant uppercase tracking-wide">
-                  {card.label}
-                </span>
-                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <card.icon size={16} className="text-primary" />
-                </div>
-              </div>
-              <div className="text-2xl font-semibold text-on-surface mb-1">{card.value}</div>
-              {card.change && (
-                <div className="flex items-center gap-1">
-                  {card.positive ? (
-                    <TrendingUp size={14} className="text-green-600" />
-                  ) : (
-                    <TrendingDown size={14} className="text-red-500" />
-                  )}
-                  <span
-                    className={`text-xs font-medium ${
-                      card.positive ? "text-green-600" : "text-red-500"
-                    }`}
-                  >
-                    {card.change}
-                  </span>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      ) : null}
-
-      {/* Quick Actions */}
-      <div className="flex flex-wrap gap-3">
-        <Link
-          href="/bulk-message"
-          className="px-4 py-2.5 bg-primary hover:bg-primary-600 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
-        >
-          <Send size={14} />
-          Kirim Pesan Massal
-        </Link>
-        <Link
-          href="/settings/reports"
-          className="px-4 py-2.5 border border-border bg-card hover:bg-accent text-on-surface text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
-        >
-          <BarChart3 size={14} />
-          Lihat Laporan AI
-        </Link>
       </div>
 
-      {/* AI Insight */}
-      {metrics?.aiInsight && (
-        <div className="bg-primary/5 border border-primary/20 rounded-xl p-4">
-          <div className="flex items-start gap-3">
-            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-              <BarChart3 size={14} className="text-primary" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-primary uppercase tracking-wide mb-1">
-                AI Insight
-              </p>
-              <p className="text-sm text-on-surface">{metrics.aiInsight}</p>
-            </div>
-          </div>
+      <div className="p-6 space-y-6">
+        {/* KPI Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+          {isLoading
+            ? Array.from({ length: 5 }).map((_, i) => (
+                <KPICard
+                  key={i}
+                  label=""
+                  value=""
+                  icon={<ShoppingCart size={18} />}
+                  loading
+                />
+              ))
+            : kpiCards.map((card) => (
+                <KPICard
+                  key={card.label}
+                  label={card.label}
+                  value={card.value}
+                  trend={card.trend}
+                  trendPositive={card.trendPositive}
+                  icon={card.icon}
+                />
+              ))}
         </div>
-      )}
 
-      {/* Activity Feed */}
-      <div className="bg-card rounded-xl border border-border">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <h2 className="text-sm font-semibold text-on-surface">Aktivitas Terbaru</h2>
+        {/* Quick Actions */}
+        <div className="flex items-center gap-3 flex-wrap">
           <Link
-            href="/conversations"
-            className="text-xs text-primary hover:text-primary-600 font-medium flex items-center gap-1"
+            href="/bulk-message"
+            className="flex items-center gap-2 px-4 py-2.5 bg-[#3a7a55] hover:bg-[#1a5e3a] text-white text-sm font-medium rounded-xl transition-colors shadow-sm"
           >
-            Lihat semua <ArrowRight size={12} />
+            <Send size={14} />
+            Kirim Pesan Massal
+          </Link>
+          <Link
+            href="/ai-insights"
+            className="flex items-center gap-2 px-4 py-2.5 bg-white border border-[#e5e2dd] hover:bg-[#f5f4f0] text-[#111111] text-sm font-medium rounded-xl transition-colors"
+          >
+            <BarChart3 size={14} />
+            Lihat AI Insights
+          </Link>
+          <Link
+            href="/settings/ai"
+            className="flex items-center gap-2 px-4 py-2.5 bg-white border border-[#e5e2dd] hover:bg-[#f5f4f0] text-[#111111] text-sm font-medium rounded-xl transition-colors"
+          >
+            <Zap size={14} />
+            Pengaturan AI
           </Link>
         </div>
-        <div className="px-5 py-4">
-          <p className="text-sm text-on-surface-variant text-center py-4">
-            Hubungkan WhatsApp untuk melihat aktivitas terbaru
-          </p>
+
+        {/* AI Insight Card */}
+        {metrics?.aiInsight && (
+          <Card className="!p-5">
+            <div className="flex items-start gap-4">
+              <div className="w-10 h-10 rounded-xl bg-[#3a7a55]/10 flex items-center justify-center flex-shrink-0">
+                <BarChart3 size={18} className="text-[#3a7a55]" />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-xs font-bold text-[#3a7a55] uppercase tracking-wide">
+                    AI Insight
+                  </span>
+                </div>
+                <p className="text-sm text-[#404942] leading-relaxed">
+                  {metrics.aiInsight}
+                </p>
+              </div>
+            </div>
+          </Card>
+        )}
+
+        {/* Activity Feed + Recent Conversations */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Activity Feed */}
+          <Card className="!p-0 overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#e5e2dd] flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-[#111111]">Aktivitas Terbaru</h2>
+              <Link
+                href="/conversations"
+                className="text-xs text-[#3a7a55] hover:text-[#1a5e3a] font-medium flex items-center gap-1 transition-colors"
+              >
+                Lihat semua <ArrowRight size={12} />
+              </Link>
+            </div>
+            <div className="divide-y divide-[#f0ede8]">
+              {activities.length === 0 ? (
+                <div className="py-8 text-center">
+                  <div className="w-10 h-10 rounded-2xl bg-[#f0ede8] flex items-center justify-center mx-auto mb-3">
+                    <MessageSquare size={18} className="text-[#8a8580]" />
+                  </div>
+                  <p className="text-sm font-medium text-[#111111]">Belum ada aktivitas</p>
+                  <p className="text-xs text-[#8a8580] mt-1">
+                    Aktivitas akan muncul setelah ada percakapan masuk
+                  </p>
+                </div>
+              ) : (
+                activities.slice(0, 6).map((item) => (
+                  <div key={item.id} className="px-5 py-3.5 flex items-start gap-3 hover:bg-[#f5f4f0] transition-colors">
+                    <div className="w-8 h-8 rounded-xl bg-[#f0ede8] flex items-center justify-center flex-shrink-0">
+                      {item.type === "order" ? (
+                        <ShoppingCart size={14} className="text-[#8a8580]" />
+                      ) : (
+                        <MessageSquare size={14} className="text-[#8a8580]" />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm text-[#111111] truncate">{item.description}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-xs text-[#8a8580] flex items-center gap-1">
+                          <Clock size={10} />
+                          {item.time}
+                        </span>
+                        {item.intent && <IntentBadge intent={item.intent} />}
+                        {item.status && <StatusBadge status={item.status} label={item.status} />}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </Card>
+
+          {/* Top Customers */}
+          <Card className="!p-0 overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#e5e2dd] flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-[#111111]">Pelanggan Aktif</h2>
+              <Link
+                href="/customers"
+                className="text-xs text-[#3a7a55] hover:text-[#1a5e3a] font-medium flex items-center gap-1 transition-colors"
+              >
+                Lihat semua <ArrowRight size={12} />
+              </Link>
+            </div>
+            <div className="divide-y divide-[#f0ede8]">
+              <div className="py-8 text-center">
+                <div className="w-10 h-10 rounded-2xl bg-[#f0ede8] flex items-center justify-center mx-auto mb-3">
+                  <Users size={18} className="text-[#8a8580]" />
+                </div>
+                <p className="text-sm font-medium text-[#111111]">Pelanggan terbaru</p>
+                <p className="text-xs text-[#8a8580] mt-1">
+                  Lihat daftar pelanggan lengkap di halaman Pelanggan
+                </p>
+              </div>
+            </div>
+          </Card>
         </div>
       </div>
     </div>

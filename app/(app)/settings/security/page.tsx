@@ -2,7 +2,8 @@
 
 import { useState } from "react"
 import useSWR from "swr"
-import { Eye, EyeOff, Key, Smartphone, Shield, Loader2, CheckCircle2 } from "lucide-react"
+import { Eye, EyeOff, Key, Smartphone, Shield, Loader2, CheckCircle2, Monitor, Trash2 } from "lucide-react"
+import { Toggle, Card } from "@/components/design-system"
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
@@ -18,19 +19,14 @@ interface SessionsResponse {
   sessions: Session[]
 }
 
-interface MFAStatusResponse {
-  mfaEnabled: boolean
-  mfaVerified: boolean
-}
-
 function formatRelativeTime(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime()
   const min = Math.floor(diff / 60000)
-  if (min < 60) return `${min} min ago`
+  if (min < 60) return `${min}m lalu`
   const h = Math.floor(min / 60)
-  if (h < 24) return `${h} hour${h > 1 ? "s" : ""} ago`
+  if (h < 24) return `${h}j lalu`
   const d = Math.floor(h / 24)
-  return `${d} day${d > 1 ? "s" : ""} ago`
+  return `${d}d lalu`
 }
 
 export default function SecurityPage() {
@@ -47,9 +43,8 @@ export default function SecurityPage() {
   const [confirmPassword, setConfirmPassword] = useState("")
   const [passwordError, setPasswordError] = useState("")
 
-  // For now, MFA status is managed client-side
-  // In production this would fetch from /api/auth/mfa/status
-  const [mfaEnabled, setMfaEnabled] = useState(false)
+  const { data: meData, mutate } = useSWR<{ user: { mfaEnabled: boolean } }>("/api/me", fetcher)
+  const mfaEnabled = meData?.user?.mfaEnabled ?? false
 
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault()
@@ -94,184 +89,232 @@ export default function SecurityPage() {
   async function handleToggleMFA() {
     setMfaLoading(true)
     try {
-      const res = await fetch("/api/auth/mfa/toggle", {
+      await fetch("/api/auth/mfa/toggle", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       })
-      if (res.ok) {
-        setMfaEnabled(!mfaEnabled)
-      }
+      mutate()
     } finally {
       setMfaLoading(false)
     }
   }
 
+  const { data: sessionsData } = useSWR<SessionsResponse>("/api/me/sessions", fetcher)
+  const sessions = sessionsData?.sessions || []
+
   return (
-    <div className="p-6 max-w-2xl">
-      <h1
-        className="text-2xl font-semibold text-on-surface mb-6"
-        style={{ fontFamily: "Instrument Serif, serif" }}
-      >
-        Pengaturan Keamanan
-      </h1>
-
-      {success && (
-        <div className="mb-4 bg-green-50 border border-green-200 rounded-lg px-4 py-3 text-sm text-green-700 flex items-center gap-2">
-          <CheckCircle2 size={16} />
-          {success}
-        </div>
-      )}
-
-      <div className="space-y-6">
-        {/* Change Password */}
-        <div className="bg-card rounded-xl border border-border p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <Key size={18} className="text-primary" />
-            <h2 className="text-sm font-semibold text-on-surface">Ubah Password</h2>
-          </div>
-
-          <form onSubmit={handleChangePassword} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-on-surface mb-1.5">
-                Password Saat Ini
-              </label>
-              <div className="relative">
-                <input
-                  type={showCurrentPassword ? "text" : "password"}
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Masukkan password saat ini"
-                  className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-border bg-background text-on-surface text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-on-surface"
-                >
-                  {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-on-surface mb-1.5">
-                Password Baru
-              </label>
-              <div className="relative">
-                <input
-                  type={showNewPassword ? "text" : "password"}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Min. 8 karakter"
-                  className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-border bg-background text-on-surface text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowNewPassword(!showNewPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-on-surface"
-                >
-                  {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-on-surface mb-1.5">
-                Konfirmasi Password Baru
-              </label>
-              <div className="relative">
-                <input
-                  type={showConfirmPassword ? "text" : "password"}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Masukkan ulang password baru"
-                  className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-border bg-background text-on-surface text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-on-surface"
-                >
-                  {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </div>
-
-            {(passwordError || error) && (
-              <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
-                {passwordError || error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-5 py-2.5 bg-primary hover:bg-primary-600 disabled:bg-muted text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
-            >
-              {loading && <Loader2 size={14} className="animate-spin" />}
-              {loading ? "Mengubah..." : "Ubah Password"}
-            </button>
-          </form>
+    <div className="min-h-screen bg-[#fafaf8] p-6">
+      <div className="max-w-2xl">
+        {/* Header */}
+        <div className="mb-6">
+          <h1
+            className="text-2xl font-semibold text-[#111111]"
+            style={{ fontFamily: "'Instrument Serif', serif" }}
+          >
+            Keamanan
+          </h1>
+          <p className="text-sm text-[#8a8580] mt-0.5">
+            Kelola password dan autentikasi dua faktor
+          </p>
         </div>
 
-        {/* Two-Factor Authentication */}
-        <div className="bg-card rounded-xl border border-border p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <Smartphone size={18} className="text-primary" />
-            <h2 className="text-sm font-semibold text-on-surface">Autentikasi Dua Faktor</h2>
+        {success && (
+          <div className="mb-4 flex items-center gap-2 px-4 py-3 bg-[#dcfce7] border border-[#bbf7d0] rounded-xl text-sm text-[#16a34a]">
+            <CheckCircle2 size={16} />
+            {success}
           </div>
+        )}
 
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-on-surface">
-                {mfaEnabled ? "2FA diaktifkan" : "2FA dinonaktifkan"}
-              </p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {mfaEnabled
-                  ? "Akun Anda dilindungi dengan autentikasi dua faktor"
-                  : "Tambahkan lapisan keamanan ekstra ke akun Anda"}
-              </p>
-            </div>
-            <button
-              onClick={handleToggleMFA}
-              disabled={mfaLoading}
-              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 ${
-                mfaEnabled
-                  ? "bg-red-50 hover:bg-red-100 text-red-600 border border-red-200"
-                  : "bg-primary hover:bg-primary-600 text-white"
-              }`}
-            >
-              {mfaLoading && <Loader2 size={14} className="animate-spin" />}
-              {mfaEnabled ? "Nonaktifkan 2FA" : "Aktifkan 2FA"}
-            </button>
-          </div>
-        </div>
-
-        {/* Active Sessions */}
-        <div className="bg-card rounded-xl border border-border p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <Shield size={18} className="text-primary" />
-            <h2 className="text-sm font-semibold text-on-surface">Sesi Aktif</h2>
-          </div>
-
-          <div className="space-y-3">
-            <div className="flex items-center justify-between py-2 border-b border-border">
+        <div className="space-y-4">
+          {/* Change Password */}
+          <Card>
+            <div className="flex items-center gap-2 mb-5">
+              <div className="w-8 h-8 rounded-xl bg-[#f0ede8] flex items-center justify-center text-[#8a8580]">
+                <Key size={16} />
+              </div>
               <div>
-                <p className="text-sm font-medium text-on-surface">Chrome di MacOS</p>
-                <p className="text-xs text-muted-foreground">Jakarta, Indonesia • Sesi saat ini</p>
+                <h2 className="text-sm font-semibold text-[#111111]">Ubah Password</h2>
+                <p className="text-xs text-[#8a8580]">Update password secara berkala</p>
               </div>
-              <span className="text-xs text-green-600 font-medium">Aktif</span>
             </div>
-            <div className="flex items-center justify-between py-2">
+
+            <form onSubmit={handleChangePassword} className="space-y-4">
               <div>
-                <p className="text-sm font-medium text-on-surface">Safari di iPhone</p>
-                <p className="text-xs text-muted-foreground">Jakarta, Indonesia • 2 jam lalu</p>
+                <label className="block text-xs font-semibold text-[#404942] mb-1.5 uppercase tracking-wide">
+                  Password Saat Ini
+                </label>
+                <div className="relative">
+                  <input
+                    type={showCurrentPassword ? "text" : "password"}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Masukkan password saat ini"
+                    className="w-full px-4 py-3 pr-10 rounded-xl border border-[#e5e2dd] bg-[#fafaf8] text-[#111111] text-sm placeholder:text-[#8a8580] focus:outline-none focus:ring-2 focus:ring-[#3a7a55]/20 focus:border-[#3a7a55] transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8a8580] hover:text-[#404942] transition-colors p-1"
+                  >
+                    {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </div>
-              <button className="text-xs text-red-500 hover:text-red-600 font-medium">
-                Cabut
+
+              <div>
+                <label className="block text-xs font-semibold text-[#404942] mb-1.5 uppercase tracking-wide">
+                  Password Baru
+                </label>
+                <div className="relative">
+                  <input
+                    type={showNewPassword ? "text" : "password"}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Min. 8 karakter"
+                    className="w-full px-4 py-3 pr-10 rounded-xl border border-[#e5e2dd] bg-[#fafaf8] text-[#111111] text-sm placeholder:text-[#8a8580] focus:outline-none focus:ring-2 focus:ring-[#3a7a55]/20 focus:border-[#3a7a55] transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword(!showNewPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8a8580] hover:text-[#404942] transition-colors p-1"
+                  >
+                    {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#404942] mb-1.5 uppercase tracking-wide">
+                  Konfirmasi Password Baru
+                </label>
+                <div className="relative">
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Masukkan ulang password baru"
+                    className="w-full px-4 py-3 pr-10 rounded-xl border border-[#e5e2dd] bg-[#fafaf8] text-[#111111] text-sm placeholder:text-[#8a8580] focus:outline-none focus:ring-2 focus:ring-[#3a7a55]/20 focus:border-[#3a7a55] transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8a8580] hover:text-[#404942] transition-colors p-1"
+                  >
+                    {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              {(passwordError || error) && (
+                <div className="bg-[#fee2e2] border border-[#fecaca] rounded-xl px-4 py-3 text-sm text-[#dc2626]">
+                  {passwordError || error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex items-center gap-2 px-5 py-2.5 bg-[#3a7a55] hover:bg-[#1a5e3a] disabled:bg-[#f0ede8] text-white text-sm font-semibold rounded-xl transition-all shadow-sm"
+              >
+                {loading && <Loader2 size={14} className="animate-spin" />}
+                {loading ? "Mengubah..." : "Ubah Password"}
+              </button>
+            </form>
+          </Card>
+
+          {/* Two-Factor Authentication */}
+          <Card>
+            <div className="flex items-center gap-2 mb-5">
+              <div className="w-8 h-8 rounded-xl bg-[#f0ede8] flex items-center justify-center text-[#8a8580]">
+                <Smartphone size={16} />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-[#111111]">Autentikasi Dua Faktor</h2>
+                <p className="text-xs text-[#8a8580]">Tambahkan lapisan keamanan ekstra</p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between py-3 border-b border-[#f0ede8]">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#dbeafe] flex items-center justify-center text-[#2563eb]">
+                  <Shield size={18} />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-[#111111]">
+                    {mfaEnabled ? "2FA Aktif" : "2FA Nonaktif"}
+                  </p>
+                  <p className="text-xs text-[#8a8580]">
+                    {mfaEnabled
+                      ? "Akun dilindungi dengan autentikasi dua faktor"
+                      : "Lindungi akun dengan 2FA"}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={handleToggleMFA}
+                disabled={mfaLoading}
+                className={`px-4 py-2 text-sm font-semibold rounded-xl transition-all flex items-center gap-2 ${
+                  mfaEnabled
+                    ? "bg-[#fee2e2] hover:bg-[#fecaca] text-[#dc2626] border border-[#fecaca]"
+                    : "bg-[#3a7a55] hover:bg-[#1a5e3a] text-white shadow-sm"
+                }`}
+              >
+                {mfaLoading && <Loader2 size={14} className="animate-spin" />}
+                {mfaEnabled ? "Nonaktifkan" : "Aktifkan 2FA"}
               </button>
             </div>
-          </div>
+          </Card>
+
+          {/* Active Sessions */}
+          <Card>
+            <div className="flex items-center gap-2 mb-5">
+              <div className="w-8 h-8 rounded-xl bg-[#f0ede8] flex items-center justify-center text-[#8a8580]">
+                <Monitor size={16} />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-[#111111]">Sesi Aktif</h2>
+                <p className="text-xs text-[#8a8580]">Kelola perangkat yang login</p>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              {sessions.length === 0 ? (
+                <p className="text-sm text-[#8a8580] py-4 text-center">Belum ada sesi aktif</p>
+              ) : (
+                sessions.map((sess) => (
+                  <div
+                    key={sess.id}
+                    className="flex items-center justify-between py-3 border-b border-[#f0ede8] last:border-0"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-[#f0ede8] flex items-center justify-center text-[#8a8580]">
+                        <Monitor size={16} />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-medium text-[#111111]">{sess.userAgent}</p>
+                          {sess.isCurrent && (
+                            <span className="px-2 py-0.5 rounded-full bg-[#dcfce7] text-[#16a34a] text-xs font-medium">
+                              Aktif
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#8a8580] mt-0.5">
+                          {sess.ip} • {formatRelativeTime(sess.lastActive)}
+                        </p>
+                      </div>
+                    </div>
+                    {!sess.isCurrent && (
+                      <button className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-[#dc2626] hover:bg-[#fee2e2] transition-colors">
+                        <Trash2 size={12} />
+                        Cabut
+                      </button>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </Card>
         </div>
       </div>
     </div>

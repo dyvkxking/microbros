@@ -17,9 +17,18 @@ export default function AddCustomerPage() {
     if (!name || !phone) return
 
     setSaving(true)
-    await new Promise((r) => setTimeout(r, 1500))
-    setSaving(false)
-    window.location.href = "/customers"
+    try {
+      const res = await fetch("/api/customers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, phone }),
+      })
+      if (res.ok) {
+        window.location.href = "/customers"
+      }
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (

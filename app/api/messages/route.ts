@@ -33,8 +33,8 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json()
   const { conversationId, content, direction = "OUTBOUND", aiReplyUsed = false } = body
-  const userId = (session as any)?.user?.id || ""
-  const businessId = (session as any)?.user?.businessId || ""
+  const userId = (session as any).id || ""
+  const businessId = (session as any).businessId || ""
   const conversation = await prisma.conversation.findFirst({ where: { id: conversationId, businessId, deletedAt: null } })
   if (!conversation) return NextResponse.json({ error: "Not found or access denied", code: "FORBIDDEN" }, { status: 403 })
   const message = await prisma.message.create({

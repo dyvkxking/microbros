@@ -1,7 +1,7 @@
 import { createNeonAuth } from "@neondatabase/auth/next/server"
-import { getSessionFromCookie, type SessionPayload } from "./lib/session"
 
-// Neon Auth — used for API route handler (OAuth, password reset, etc.)
+// Neon Auth — handles auth sessions (sign-up, sign-in, sign-out via HTTP API)
+// Neon's user store is separate from your app's Prisma tables.
 const neonAuth = createNeonAuth({
   baseUrl: process.env.NEON_AUTH_BASE_URL ?? "https://auth.neon.tech",
   cookies: {
@@ -13,7 +13,5 @@ const neonAuth = createNeonAuth({
 export const auth = neonAuth
 export const handler = neonAuth.handler
 
-// Simple JWT session — used for login session management
-export async function getSession(): Promise<SessionPayload | null> {
-  return getSessionFromCookie()
-}
+// Neon Auth session — used by all API routes
+export { auth as getSession }

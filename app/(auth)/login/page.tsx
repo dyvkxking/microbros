@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Eye, EyeOff, Loader2 } from "lucide-react"
+import { Eye, EyeOff, Loader2, ArrowRight } from "lucide-react"
 
 export default function LoginPage() {
   const router = useRouter()
@@ -46,69 +46,88 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
+    <div className="min-h-screen bg-[#fafaf8] flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 mb-3">
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <div className="flex items-center justify-center gap-2.5 mb-4">
+            <div className="w-10 h-10 rounded-xl bg-[#3a7a55] flex items-center justify-center shadow-sm">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"
+                  stroke="white"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
               </svg>
             </div>
-            <span className="text-xl font-semibold text-on-surface" style={{ fontFamily: "Instrument Serif, serif" }}>
+            <span
+              className="text-2xl font-semibold text-[#111111]"
+              style={{ fontFamily: "'Instrument Serif', serif" }}
+            >
               BalasBro.ai
             </span>
           </div>
-          <p className="text-sm text-on-surface-variant">Sign in to your workspace</p>
+          <p className="text-sm text-[#8a8580]">
+            Masuk ke workspace Anda
+          </p>
         </div>
 
         {/* Card */}
-        <div className="bg-card rounded-xl border border-border p-6 shadow-card">
+        <div className="bg-white rounded-2xl border border-[#e5e2dd] p-6 shadow-[0_4px_24px_rgba(0,69,38,0.06)]">
           {/* Create account CTA */}
-          <div className="mb-5 p-3 rounded-lg border border-primary/20 bg-primary/5 text-center">
-            <p className="text-xs text-on-surface-variant mb-1.5">New to BalasBro.ai?</p>
-            <Link href="/register" className="text-sm font-semibold text-primary hover:text-primary-600 transition-colors">
-              Create a free account →
+          <div className="mb-5 p-4 rounded-xl bg-[#f5f4f0] border border-[#e5e2dd]">
+            <p className="text-xs text-[#8a8580] mb-2">Belum punya akun?</p>
+            <Link
+              href="/register"
+              className="flex items-center gap-1 text-sm font-semibold text-[#3a7a55] hover:text-[#1a5e3a] transition-colors"
+            >
+              Buat akun gratis
+              <ArrowRight size={14} />
             </Link>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-on-surface mb-1.5">Email</label>
+              <label className="block text-xs font-semibold text-[#404942] mb-1.5 uppercase tracking-wide">
+                Email
+              </label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@business.com"
+                placeholder="nama@bisnis.com"
                 required
-                className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-background text-on-surface text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+                className="w-full px-4 py-3 rounded-xl border border-[#e5e2dd] bg-[#fafaf8] text-[#111111] text-sm placeholder:text-[#8a8580] focus:outline-none focus:ring-2 focus:ring-[#3a7a55]/20 focus:border-[#3a7a55] transition-all"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-on-surface mb-1.5">Password</label>
+              <label className="block text-xs font-semibold text-[#404942] mb-1.5 uppercase tracking-wide">
+                Password
+              </label>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
+                  placeholder="Masukkan password"
                   required
-                  className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-border bg-background text-on-surface text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+                  className="w-full px-4 py-3 pr-10 rounded-xl border border-[#e5e2dd] bg-[#fafaf8] text-[#111111] text-sm placeholder:text-[#8a8580] focus:outline-none focus:ring-2 focus:ring-[#3a7a55]/20 focus:border-[#3a7a55] transition-all"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-on-surface transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8a8580] hover:text-[#404942] transition-colors p-1"
                 >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
 
             {error && (
-              <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
+              <div className="bg-[#fee2e2] border border-[#fecaca] rounded-xl px-4 py-3 text-sm text-[#dc2626]">
                 {error}
               </div>
             )}
@@ -116,25 +135,33 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 px-4 bg-primary hover:bg-primary-600 disabled:bg-muted text-white text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
+              className="w-full py-3 px-4 bg-[#3a7a55] hover:bg-[#1a5e3a] disabled:bg-[#f0ede8] text-white text-sm font-semibold rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm"
             >
               {loading ? (
                 <>
                   <Loader2 size={16} className="animate-spin" />
-                  Signing in...
+                  Masuk...
                 </>
               ) : (
-                "Sign in"
+                "Masuk"
               )}
             </button>
           </form>
 
           <div className="mt-4 text-center">
-            <Link href="/forgot-password" className="text-sm text-primary hover:text-primary-600 transition-colors">
-              Forgot password?
+            <Link
+              href="/forgot-password"
+              className="text-sm text-[#3a7a55] hover:text-[#1a5e3a] font-medium transition-colors"
+            >
+              Lupa password?
             </Link>
           </div>
         </div>
+
+        {/* Footer */}
+        <p className="text-center text-xs text-[#8a8580] mt-6">
+          © 2026 BalasBro.ai — AI-powered customer service
+        </p>
       </div>
     </div>
   )

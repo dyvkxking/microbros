@@ -211,8 +211,8 @@ export function PricingMatrix() {
                 className={cn(
                   "inline-flex items-center justify-center h-10 px-6 rounded-lg font-medium transition-colors w-full",
                   tier.highlighted
-                    ? "bg-white text-[#3a7a55] hover:bg-white/90"
-                    : "border border-[#3a7a55] text-[#3a7a55] hover:bg-[#3a7a55] hover:text-white"
+                    ? "bg-white text-primary hover:bg-white/90"
+                    : "border border-primary text-primary hover:bg-primary hover:text-white"
                 )}
               >
                 {tier.cta}

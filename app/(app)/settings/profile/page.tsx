@@ -1,162 +1,266 @@
 "use client"
 
-import { useState } from "react"
-import { Save, Upload } from "lucide-react"
+import { useState, useEffect } from "react"
+import { Save, Upload, Loader2, CheckCircle2, Camera } from "lucide-react"
+import useSWR from "swr"
+import { Card } from "@/components/design-system"
 
-const mockUser = {
-  name: "Ahmad Wijaya",
-  email: "ahmad@wajaya.id",
-  phone: "+6281234567890",
-  role: "Owner",
-  avatar: null,
-  businessName: "Wijaya Elektronik",
-  timezone: "Asia/Jakarta (WIB)",
-  language: "Indonesian",
+const fetcher = (url: string) => fetch(url).then((r) => r.json())
+
+interface UserProfile {
+  id: string
+  name: string
+  email: string
+  phone: string | null
+  role: string
+  business: {
+    id: string
+    name: string
+    industry: string | null
+    address: string | null
+    phone: string | null
+  }
 }
 
 export default function ProfilePage() {
-  const [user, setUser] = useState(mockUser)
+  const [name, setName] = useState("")
+  const [phone, setPhone] = useState("")
+  const [businessName, setBusinessName] = useState("")
   const [saving, setSaving] = useState(false)
+  const [saveMsg, setSaveMsg] = useState("")
+  const [saveType, setSaveType] = useState<"success" | "error" | "">("")
+
+  const { data, isLoading } = useSWR<{ user: UserProfile }>("/api/me", fetcher)
+
+  useEffect(() => {
+    if (data?.user) {
+      setName(data.user.name)
+      setPhone(data.user.phone || "")
+      setBusinessName(data.user.business.name)
+    }
+  }, [data])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setSaving(true)
-    await new Promise((r) => setTimeout(r, 1000))
-    setSaving(false)
+    setSaveMsg("")
+    setSaveType("")
+
+    try {
+      const res = await fetch("/api/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, phone, businessName }),
+      })
+      if (res.ok) {
+        setSaveMsg("Perubahan berhasil disimpan")
+        setSaveType("success")
+      } else {
+        setSaveMsg("Gagal menyimpan perubahan")
+        setSaveType("error")
+      }
+    } catch {
+      setSaveMsg("Terjadi kesalahan jaringan")
+      setSaveType("error")
+    } finally {
+      setSaving(false)
+    }
   }
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#fafaf8] flex items-center justify-center">
+        <Loader2 size={20} className="animate-spin text-[#8a8580]" />
+      </div>
+    )
+  }
+
+  const user = data?.user
+
   return (
-    <div className="p-6 max-w-2xl">
-      <h1 className="text-2xl font-semibold text-on-surface mb-6" style={{ fontFamily: "Instrument Serif, serif" }}>
-        Profile Settings
-      </h1>
-
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Avatar */}
-        <div className="bg-card rounded-xl border border-border p-6">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary text-2xl font-medium">
-              {user.name.charAt(0)}
-            </div>
-            <div>
-              <p className="text-sm font-medium text-on-surface">{user.name}</p>
-              <p className="text-xs text-muted-foreground mb-2">{user.role}</p>
-              <button
-                type="button"
-                className="text-xs text-primary hover:text-primary-600 font-medium flex items-center gap-1"
-              >
-                <Upload size={12} />
-                Change photo
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Personal Info */}
-        <div className="bg-card rounded-xl border border-border p-6 space-y-4">
-          <h2 className="text-sm font-semibold text-on-surface">Personal Information</h2>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-on-surface mb-1.5">Full Name</label>
-              <input
-                type="text"
-                value={user.name}
-                onChange={(e) => setUser({ ...user, name: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-background text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-on-surface mb-1.5">Email</label>
-              <input
-                type="email"
-                value={user.email}
-                onChange={(e) => setUser({ ...user, email: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-background text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-on-surface mb-1.5">Phone</label>
-              <input
-                type="text"
-                value={user.phone}
-                onChange={(e) => setUser({ ...user, phone: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-background text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-on-surface mb-1.5">Role</label>
-              <input
-                type="text"
-                value={user.role}
-                disabled
-                className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-muted text-muted-foreground text-sm"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Business Info */}
-        <div className="bg-card rounded-xl border border-border p-6 space-y-4">
-          <h2 className="text-sm font-semibold text-on-surface">Business Information</h2>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-on-surface mb-1.5">Business Name</label>
-              <input
-                type="text"
-                value={user.businessName}
-                onChange={(e) => setUser({ ...user, businessName: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-background text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-on-surface mb-1.5">Timezone</label>
-              <select
-                value={user.timezone}
-                onChange={(e) => setUser({ ...user, timezone: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-background text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-              >
-                <option>Asia/Jakarta (WIB)</option>
-                <option>Asia/Makassar (WITA)</option>
-                <option>Asia/Jayapura (WIT)</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-on-surface mb-1.5">Language</label>
-              <select
-                value={user.language}
-                onChange={(e) => setUser({ ...user, language: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-background text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-              >
-                <option>Indonesian</option>
-                <option>English</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-6 py-2.5 bg-primary hover:bg-primary-600 disabled:bg-muted text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+    <div className="min-h-screen bg-[#fafaf8] p-6">
+      <div className="max-w-2xl">
+        {/* Header */}
+        <div className="mb-6">
+          <h1
+            className="text-2xl font-semibold text-[#111111]"
+            style={{ fontFamily: "'Instrument Serif', serif" }}
           >
-            {saving ? (
-              <>
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Saving...
-              </>
-            ) : (
-              <>
-                <Save size={16} />
-                Save Changes
-              </>
-            )}
-          </button>
+            Profil
+          </h1>
+          <p className="text-sm text-[#8a8580] mt-0.5">
+            Kelola informasi akun dan bisnis Anda
+          </p>
         </div>
-      </form>
+
+        {saveMsg && (
+          <div
+            className={`mb-4 flex items-center gap-2 px-4 py-3 rounded-xl text-sm ${
+              saveType === "success"
+                ? "bg-[#dcfce7] border border-[#bbf7d0] text-[#16a34a]"
+                : "bg-[#fee2e2] border border-[#fecaca] text-[#dc2626]"
+            }`}
+          >
+            {saveType === "success" && <CheckCircle2 size={16} />}
+            {saveMsg}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Avatar */}
+          <Card>
+            <div className="flex items-center gap-4">
+              <div className="relative">
+                <div className="w-16 h-16 rounded-2xl bg-[#3a7a55]/10 flex items-center justify-center text-[#3a7a55] text-2xl font-semibold">
+                  {(user?.name || "?")[0].toUpperCase()}
+                </div>
+                <button
+                  type="button"
+                  className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#3a7a55] text-white flex items-center justify-center shadow-sm hover:bg-[#1a5e3a] transition-colors"
+                >
+                  <Camera size={12} />
+                </button>
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-[#111111]">{user?.name}</p>
+                <p className="text-xs text-[#8a8580] capitalize">{user?.role}</p>
+                <button
+                  type="button"
+                  className="text-xs text-[#3a7a55] hover:text-[#1a5e3a] font-medium mt-1 transition-colors"
+                >
+                  Ganti foto
+                </button>
+              </div>
+            </div>
+          </Card>
+
+          {/* Personal Info */}
+          <Card>
+            <h2 className="text-sm font-semibold text-[#111111] mb-4">Informasi Personal</h2>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#404942] mb-1.5 uppercase tracking-wide">
+                    Nama Lengkap
+                  </label>
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl border border-[#e5e2dd] bg-[#fafaf8] text-[#111111] text-sm focus:outline-none focus:ring-2 focus:ring-[#3a7a55]/20 focus:border-[#3a7a55] transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#404942] mb-1.5 uppercase tracking-wide">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    value={user?.email ?? ""}
+                    disabled
+                    className="w-full px-4 py-3 rounded-xl border border-[#e5e2dd] bg-[#f0ede8] text-[#8a8580] text-sm cursor-not-allowed"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#404942] mb-1.5 uppercase tracking-wide">
+                    No. Telepon
+                  </label>
+                  <input
+                    type="text"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+62 xxx"
+                    className="w-full px-4 py-3 rounded-xl border border-[#e5e2dd] bg-[#fafaf8] text-[#111111] text-sm placeholder:text-[#8a8580] focus:outline-none focus:ring-2 focus:ring-[#3a7a55]/20 focus:border-[#3a7a55] transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#404942] mb-1.5 uppercase tracking-wide">
+                    Role
+                  </label>
+                  <input
+                    type="text"
+                    value={user?.role ?? ""}
+                    disabled
+                    className="w-full px-4 py-3 rounded-xl border border-[#e5e2dd] bg-[#f0ede8] text-[#8a8580] text-sm capitalize cursor-not-allowed"
+                  />
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          {/* Business Info */}
+          <Card>
+            <h2 className="text-sm font-semibold text-[#111111] mb-4">Informasi Bisnis</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#404942] mb-1.5 uppercase tracking-wide">
+                  Nama Bisnis
+                </label>
+                <input
+                  type="text"
+                  value={businessName}
+                  onChange={(e) => setBusinessName(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-[#e5e2dd] bg-[#fafaf8] text-[#111111] text-sm focus:outline-none focus:ring-2 focus:ring-[#3a7a55]/20 focus:border-[#3a7a55] transition-all"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#404942] mb-1.5 uppercase tracking-wide">
+                  Industri
+                </label>
+                <input
+                  type="text"
+                  value={user?.business.industry ?? ""}
+                  disabled
+                  className="w-full px-4 py-3 rounded-xl border border-[#e5e2dd] bg-[#f0ede8] text-[#8a8580] text-sm cursor-not-allowed"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#404942] mb-1.5 uppercase tracking-wide">
+                  Alamat
+                </label>
+                <input
+                  type="text"
+                  value={user?.business.address ?? ""}
+                  disabled
+                  className="w-full px-4 py-3 rounded-xl border border-[#e5e2dd] bg-[#f0ede8] text-[#8a8580] text-sm cursor-not-allowed"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#404942] mb-1.5 uppercase tracking-wide">
+                  Telepon Bisnis
+                </label>
+                <input
+                  type="text"
+                  value={user?.business.phone ?? ""}
+                  disabled
+                  className="w-full px-4 py-3 rounded-xl border border-[#e5e2dd] bg-[#f0ede8] text-[#8a8580] text-sm cursor-not-allowed"
+                />
+              </div>
+            </div>
+          </Card>
+
+          {/* Save */}
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex items-center gap-2 px-6 py-3 bg-[#3a7a55] hover:bg-[#1a5e3a] disabled:bg-[#f0ede8] text-white text-sm font-semibold rounded-xl transition-all shadow-sm"
+            >
+              {saving ? (
+                <>
+                  <Loader2 size={14} className="animate-spin" />
+                  Menyimpan...
+                </>
+              ) : (
+                <>
+                  <Save size={14} />
+                  Simpan Perubahan
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   )
 }

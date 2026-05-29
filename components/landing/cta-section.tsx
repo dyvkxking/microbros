@@ -21,7 +21,7 @@ export function CtaSection() {
   return (
     <section
       ref={ref}
-      className="py-24 relative overflow-hidden"
+      className="py-24 relative overflow-hidden bg-primary"
       style={{
         background: "linear-gradient(135deg, #004526 0%, #0a2f1f 50%, #144a2d 100%)",
       }}
@@ -62,7 +62,7 @@ export function CtaSection() {
         >
           <Link
             href="/register"
-            className="inline-flex items-center justify-center h-10 px-8 rounded-lg bg-white text-[#3a7a55] hover:bg-white/90 font-semibold transition-colors"
+            className="inline-flex items-center justify-center h-10 px-8 rounded-lg bg-white text-primary hover:bg-white/90 font-semibold transition-colors"
           >
             Mulai Gratis Sekarang
           </Link>

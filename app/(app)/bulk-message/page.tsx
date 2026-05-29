@@ -1,9 +1,19 @@
 "use client"
 
 import { useState } from "react"
-import useSWR from "swr"
 import Link from "next/link"
-import { X, Send, Users, Search, Check, Loader2 } from "lucide-react"
+import useSWR from "swr"
+import {
+  X,
+  Send,
+  Users,
+  Search,
+  Check,
+  Loader2,
+  MessageSquare,
+  ChevronRight,
+} from "lucide-react"
+import { Avatar, Card } from "@/components/design-system"
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
@@ -46,11 +56,15 @@ export default function BulkMessagePage() {
   }
 
   function selectAll() {
-    if (filtered.every((c) => selected.has(c.id))) {
+    if (selected.size === filtered.length) {
       setSelected(new Set())
     } else {
       setSelected(new Set(filtered.map((c) => c.id)))
     }
+  }
+
+  function selectNone() {
+    setSelected(new Set())
   }
 
   async function handleSend(e: React.FormEvent) {
@@ -60,13 +74,23 @@ export default function BulkMessagePage() {
     setSending(true)
     setSendError("")
     try {
-      // TODO: Implement actual bulk send via WhatsApp API
-      // For now, simulate sending
-      await new Promise((r) => setTimeout(r, 1500))
-      setSent(true)
-      setTimeout(() => setSent(false), 3000)
-      setMessage("")
-      setSelected(new Set())
+      const res = await fetch("/api/bulk-message", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerIds: Array.from(selected),
+          message,
+        }),
+      })
+      if (res.ok) {
+        setSent(true)
+        setTimeout(() => setSent(false), 3000)
+        setMessage("")
+        setSelected(new Set())
+      } else {
+        const d = await res.json()
+        setSendError(d.error || "Gagal mengirim pesan")
+      }
     } catch {
       setSendError("Gagal mengirim pesan. Coba lagi.")
     } finally {
@@ -77,155 +101,197 @@ export default function BulkMessagePage() {
   const selectedCount = selected.size
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-[#fafaf8]">
       {/* Header */}
-      <div className="bg-card border-b border-border px-6 py-4">
+      <div className="bg-white border-b border-[#e5e2dd] px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <h1
-              className="text-xl font-semibold text-on-surface"
-              style={{ fontFamily: "Instrument Serif, serif" }}
+            <Link
+              href="/dashboard"
+              className="p-2 rounded-xl hover:bg-[#f5f4f0] transition-colors text-[#8a8580]"
             >
-              Pesan Massal
-            </h1>
-            <span className="text-xs text-muted-foreground">
-              Kirim ke banyak pelanggan
-            </span>
+              <X size={20} />
+            </Link>
+            <div>
+              <h1
+                className="text-xl font-semibold text-[#111111]"
+                style={{ fontFamily: "'Instrument Serif', serif" }}
+              >
+                Pesan Massal
+              </h1>
+              <p className="text-xs text-[#8a8580]">
+                Kirim ke {selectedCount > 0 ? `${selectedCount} pelanggan` : "semua pelanggan"}
+              </p>
+            </div>
           </div>
-          <Link
-            href="/dashboard"
-            className="p-2 rounded-lg hover:bg-accent transition-colors text-muted-foreground"
-          >
-            <X size={20} />
-          </Link>
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto p-6">
+      <div className="max-w-2xl mx-auto p-6 space-y-4">
         {/* Recipients */}
-        <div className="bg-card rounded-xl border border-border p-5 mb-4">
-          <div className="flex items-center justify-between mb-3">
+        <Card>
+          <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <Users size={16} className="text-primary" />
-              <span className="text-sm font-medium text-on-surface">Penerima</span>
+              <div className="w-8 h-8 rounded-xl bg-[#3a7a55]/10 flex items-center justify-center text-[#3a7a55]">
+                <Users size={16} />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-[#111111]">Penerima Pesan</p>
+                <p className="text-xs text-[#8a8580]">
+                  {selectedCount > 0
+                    ? `${selectedCount} dari ${filtered.length} dipilih`
+                    : `${filtered.length} pelanggan`}
+                </p>
+              </div>
             </div>
-            <button
-              onClick={selectAll}
-              className="text-xs text-primary hover:text-primary-600 font-medium"
-            >
-              {filtered.length > 0 && filtered.every((c) => selected.has(c.id))
-                ? "Batalkan semua"
-                : "Pilih semua"}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={selectAll}
+                className="text-xs text-[#3a7a55] hover:text-[#1a5e3a] font-medium transition-colors"
+              >
+                Pilih semua
+              </button>
+              {selectedCount > 0 && (
+                <button
+                  onClick={selectNone}
+                  className="text-xs text-[#8a8580] hover:text-[#404942] font-medium transition-colors"
+                >
+                  Hapus semua
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="relative mb-3">
+          {/* Search */}
+          <div className="relative mb-4">
             <Search
-              size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+              size={14}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a8580]"
             />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari pelanggan..."
-              className="w-full pl-9 pr-4 py-2 rounded-lg border border-border bg-background text-on-surface text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+              className="w-full pl-8 pr-4 py-2 rounded-xl border border-[#e5e2dd] bg-[#fafaf8] text-[#111111] text-sm placeholder:text-[#8a8580] focus:outline-none focus:ring-2 focus:ring-[#3a7a55]/20 focus:border-[#3a7a55] transition-all"
             />
           </div>
 
+          {/* Contact list */}
           {isLoading ? (
             <div className="space-y-2">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-14 bg-muted rounded-lg animate-pulse" />
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-14 bg-[#f0ede8] rounded-xl animate-pulse" />
               ))}
             </div>
           ) : filtered.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">
-              {search ? "Tidak ada pelanggan ditemukan" : "Belum ada pelanggan"}
-            </p>
+            <div className="text-center py-8">
+              <div className="w-10 h-10 rounded-2xl bg-[#f0ede8] flex items-center justify-center mx-auto mb-2">
+                <MessageSquare size={18} className="text-[#8a8580]" />
+              </div>
+              <p className="text-sm font-medium text-[#111111]">Tidak ada pelanggan</p>
+              <p className="text-xs text-[#8a8580] mt-1">
+                {search ? "Coba kata kunci lain" : "Pelanggan akan muncul setelah ada percakapan"}
+              </p>
+            </div>
           ) : (
-            <div className="space-y-2 max-h-64 overflow-auto">
-              {filtered.map((contact) => (
-                <div
-                  key={contact.id}
-                  onClick={() => toggleContact(contact.id)}
-                  className="flex items-center gap-3 p-3 rounded-lg hover:bg-accent cursor-pointer transition-colors"
-                >
-                  <div
-                    className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${
-                      selected.has(contact.id)
-                        ? "bg-primary border-primary"
-                        : "border-border"
+            <div className="space-y-1 max-h-64 overflow-y-auto">
+              {filtered.map((contact) => {
+                const isSelected = selected.has(contact.id)
+                return (
+                  <button
+                    key={contact.id}
+                    onClick={() => toggleContact(contact.id)}
+                    className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all ${
+                      isSelected
+                        ? "bg-[#3a7a55]/5 border border-[#3a7a55]/20"
+                        : "hover:bg-[#f5f4f0] border border-transparent"
                     }`}
                   >
-                    {selected.has(contact.id) && <Check size={12} className="text-white" />}
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-on-surface">
-                      {contact.name || contact.phone}
-                    </p>
-                    {contact.name && (
-                      <p className="text-xs text-muted-foreground">{contact.phone}</p>
-                    )}
-                  </div>
-                </div>
-              ))}
+                    <div
+                      className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${
+                        isSelected
+                          ? "bg-[#3a7a55] border-[#3a7a55]"
+                          : "border-[#d1cdc7]"
+                      }`}
+                    >
+                      {isSelected && <Check size={12} className="text-white" />}
+                    </div>
+                    <Avatar name={contact.name || contact.phone} size="sm" />
+                    <div className="flex-1 text-left">
+                      <p className="text-sm font-medium text-[#111111]">
+                        {contact.name || contact.phone}
+                      </p>
+                      {contact.name && (
+                        <p className="text-xs text-[#8a8580]">{contact.phone}</p>
+                      )}
+                    </div>
+                    <ChevronRight size={14} className="text-[#8a8580]" />
+                  </button>
+                )
+              })}
             </div>
           )}
+        </Card>
 
-          {selectedCount > 0 && (
-            <p className="text-xs text-primary font-medium mt-3">
-              {selectedCount} penerima dipilih
-            </p>
-          )}
-        </div>
-
-        {/* Message */}
-        <form onSubmit={handleSend} className="bg-card rounded-xl border border-border p-5">
-          <label className="block text-sm font-medium text-on-surface mb-2">Pesan</label>
+        {/* Message Form */}
+        <Card>
+          <label className="block text-sm font-semibold text-[#111111] mb-2">
+            Isi Pesan
+          </label>
           <textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Ketik pesan Anda di sini..."
             rows={5}
             maxLength={1000}
-            className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-background text-on-surface text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none mb-4"
+            className="w-full px-4 py-3 rounded-xl border border-[#e5e2dd] bg-[#fafaf8] text-[#111111] text-sm placeholder:text-[#8a8580] focus:outline-none focus:ring-2 focus:ring-[#3a7a55]/20 focus:border-[#3a7a55] transition-all resize-none"
           />
 
+          <div className="flex items-center justify-between mt-3">
+            <span className="text-xs text-[#8a8580]">
+              {message.length}/1000 karakter
+            </span>
+          </div>
+
           {sendError && (
-            <div className="mb-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            <div className="mt-3 px-4 py-3 bg-[#fee2e2] border border-[#fecaca] rounded-xl text-sm text-[#dc2626]">
               {sendError}
             </div>
           )}
 
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">
-              {message.length}/1000 karakter
-            </span>
+          <div className="mt-4 flex items-center justify-between">
+            <Link
+              href="/dashboard"
+              className="px-4 py-2 rounded-xl border border-[#e5e2dd] text-[#404942] text-sm font-medium hover:bg-[#f5f4f0] transition-colors"
+            >
+              Batal
+            </Link>
             <button
               type="submit"
+              onClick={handleSend}
               disabled={sending || !message.trim() || selectedCount === 0}
-              className="px-5 py-2.5 bg-primary hover:bg-primary-600 disabled:bg-muted text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+              className="flex items-center gap-2 px-5 py-2.5 bg-[#3a7a55] hover:bg-[#1a5e3a] disabled:bg-[#f0ede8] text-white text-sm font-semibold rounded-xl transition-all shadow-sm"
             >
               {sending ? (
                 <>
-                  <Loader2 size={16} className="animate-spin" />
+                  <Loader2 size={14} className="animate-spin" />
                   Mengirim...
                 </>
               ) : sent ? (
                 <>
-                  <Check size={16} />
+                  <Check size={14} />
                   Terkirim!
                 </>
               ) : (
                 <>
-                  <Send size={16} />
-                  Kirim ke {selectedCount} penerima
+                  <Send size={14} />
+                  Kirim ke {selectedCount} orang
                 </>
               )}
             </button>
           </div>
-        </form>
+        </Card>
       </div>
     </div>
   )
