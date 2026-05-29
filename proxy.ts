@@ -1,10 +1,7 @@
-import { NextResponse } from "next/server"
-import type { NextRequest } from "next/server"
+import { NextRequest } from "next/server"
 import { auth } from "./auth"
 
-export default auth.middleware({
-  loginUrl: "/login",
-})
+export default auth.middleware({ loginUrl: "/login" })
 
 export const config = {
   matcher: [

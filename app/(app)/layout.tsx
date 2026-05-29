@@ -2,7 +2,6 @@ import { redirect } from "next/navigation"
 import { getSession } from "@/auth"
 import { SessionProvider } from "@/components/providers/session-provider"
 import { SWRConfig } from "swr"
-import { swrFetcher } from "@/lib/swr"
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession()
@@ -18,7 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <SessionProvider user={user}>
-      <SWRConfig value={{ fetcher: swrFetcher }}>
+      <SWRConfig value={{ fetcher: (url: string) => fetch(url).then(async (res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); }) }}>
         <div className="flex h-screen bg-[#fafaf8]">
         {/* Sidebar */}
         <aside className="w-60 bg-white border-r border-[#f0ede8] flex flex-col">

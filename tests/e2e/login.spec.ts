@@ -18,14 +18,13 @@ test.describe("Login Page", () => {
     await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible()
     await expect(page.getByText(/forgot password/i)).toBeVisible()
 
-    // Check register link
-    await expect(page.getByText(/don't have an account/i)).toBeVisible()
-    await expect(page.getByText(/sign up/i)).toBeVisible()
+    // Check create account link in CTA banner
+    await expect(page.getByText(/create a free account/i)).toBeVisible()
   })
 
   test("should navigate to register page", async ({ page }) => {
     await page.goto("/login")
-    await page.getByRole("link", { name: /sign up/i }).click()
+    await page.getByRole("link", { name: /create a free account/i }).click()
     await expect(page).toHaveURL(/\/register/)
   })
 
@@ -33,7 +32,8 @@ test.describe("Login Page", () => {
     await page.goto("/login")
     await page.getByRole("button", { name: /sign in/i }).click()
     // Browser native validation should trigger
-    await expect(page.getByPlaceholder("you@business.com")).toBeInvalid()
+    await page.getByPlaceholder("you@business.com").fill("")
+    await expect(page.locator("input[type='email']:invalid")).toBeVisible()
   })
 
   test("should show error for invalid email format", async ({ page }) => {
@@ -102,7 +102,7 @@ test.describe("Reset Password Page", () => {
   test("should show error when passwords don't match", async ({ page }) => {
     await page.goto("/reset-password?token=fake-token")
     await page.getByPlaceholder(/min\. 8 characters/i).fill("password123")
-    await page.getByByLabel(/confirm password/i).fill("differentpassword")
+    await page.getByLabel(/confirm password/i).fill("differentpassword")
     await page.getByRole("button", { name: /reset password/i }).click()
 
     await expect(page.getByText(/do not match|passwords do not match/i)).toBeVisible()
