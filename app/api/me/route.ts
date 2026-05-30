@@ -2,14 +2,16 @@ import { NextRequest, NextResponse } from "next/server"
 import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { z } from "zod"
+import type { SessionPayload } from "@/lib/session"
+
 
 const UpdateSchema = z.object({
   name: z.string().min(1).optional(),
   businessName: z.string().min(1).optional(),
 })
 
-export async function GET() {
-  const session = await getSession()
+export async function GET(): Promise<NextResponse> {
+  const session = (await getSession()) as SessionPayload | null
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
@@ -41,8 +43,8 @@ export async function GET() {
   return NextResponse.json({ user })
 }
 
-export async function PATCH(req: NextRequest) {
-  const session = await getSession()
+export async function PATCH(req: NextRequest): Promise<NextResponse> {
+  const session = (await getSession()) as SessionPayload | null
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }

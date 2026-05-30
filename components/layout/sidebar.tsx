@@ -72,9 +72,14 @@ export function Sidebar() {
 
       {/* Brand bar */}
       <div className="flex h-[68px] items-center border-b border-[#e5e2dd] px-6">
-        <span className="text-[17px] font-bold text-[#111]">
-          BalasBro<span style={{ color: "#25D366" }}>.ai</span>
-        </span>
+        <Link href="/" className="flex items-center gap-2">
+          <span
+            className="text-lg font-semibold text-[#111111]"
+            style={{ fontFamily: "Instrument Serif, serif" }}
+          >
+            BalasBro<span className="text-[#3a7a55]">.ai</span>
+          </span>
+        </Link>
       </div>
 
       {/* Nav */}

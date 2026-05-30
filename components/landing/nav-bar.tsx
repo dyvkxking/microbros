@@ -22,64 +22,18 @@ export function NavBar() {
           : "bg-transparent"
       )}
     >
-      <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div className="w-full px-6 md:px-12 py-4 flex items-center justify-between">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center shadow-md">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M12 2C6.48 2 2 6.48 2 12c0 1.54.36 2.98.97 4.29L2 22l5.71-.97A9.96 9.96 0 0012 22c5.52 0 10-4.48 10-10S17.52 2 12 2z"
-                fill="#25D366"
-              />
-              <path
-                d="M8 10.5c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v5c0 1.1-.9 2-2 2h-4c-1.1 0-2-.9-2-2v-5z"
-                fill="white"
-              />
-              <path
-                d="M17 10h.5c.28 0 .5.22.5.5v2c0 .28-.22.5-.5.5H17"
-                stroke="white"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
-          </div>
           <span
             className="text-lg font-semibold text-on-surface"
             style={{ fontFamily: "Instrument Serif, serif" }}
           >
-            BalasBro.ai
+            BalasBro<span className="text-[#3a7a55]">.ai</span>
           </span>
         </Link>
 
-        {/* Desktop Nav */}
-        <div className="hidden md:flex items-center gap-8">
-          <Link
-            href="/product"
-            className="text-sm text-on-surface-variant hover:text-on-surface transition-colors"
-          >
-            Fitur
-          </Link>
-          <Link
-            href="/how-it-works"
-            className="text-sm text-on-surface-variant hover:text-on-surface transition-colors"
-          >
-            Cara Kerja
-          </Link>
-          <Link
-            href="/pricing"
-            className="text-sm text-on-surface-variant hover:text-on-surface transition-colors"
-          >
-            Harga
-          </Link>
-          <Link
-            href="/solutions"
-            className="text-sm text-on-surface-variant hover:text-on-surface transition-colors"
-          >
-            Solusi
-          </Link>
-        </div>
 
-        {/* CTAs */}
         <div className="flex items-center gap-3">
           <Link
             href="/login"
@@ -91,7 +45,7 @@ export function NavBar() {
             href="/register"
             className="inline-flex items-center justify-center h-8 px-4 rounded-lg bg-[#111] text-white hover:bg-[#333] text-sm font-medium transition-colors"
           >
-            Mulai Gratis
+            Daftar Sekarang
           </Link>
         </div>
       </div>

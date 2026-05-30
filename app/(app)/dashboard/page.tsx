@@ -1,5 +1,6 @@
 "use client"
 
+import { useState, useEffect } from "react"
 import useSWR from "swr"
 import Link from "next/link"
 import {
@@ -55,6 +56,12 @@ function formatRupiah(num: number): string {
 }
 
 export default function DashboardPage() {
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
   const { data: metrics, error, isLoading, mutate } = useSWR<Metrics>("/api/metrics", fetcher, {
     refreshInterval: 30000,
     revalidateOnFocus: true,
@@ -137,7 +144,11 @@ export default function DashboardPage() {
 
       <div className="p-6 space-y-6">
         {/* KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+        <div 
+          className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 transition-all duration-700 ease-out ${
+            mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
+          }`}
+        >
           {isLoading
             ? Array.from({ length: 5 }).map((_, i) => (
                 <KPICard
@@ -161,7 +172,11 @@ export default function DashboardPage() {
         </div>
 
         {/* Quick Actions */}
-        <div className="flex items-center gap-3 flex-wrap">
+        <div 
+          className={`flex items-center gap-3 flex-wrap transition-all duration-700 delay-100 ease-out ${
+            mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
+          }`}
+        >
           <Link
             href="/bulk-message"
             className="flex items-center gap-2 px-4 py-2.5 bg-[#3a7a55] hover:bg-[#1a5e3a] text-white text-sm font-medium rounded-xl transition-colors shadow-sm"
@@ -207,7 +222,11 @@ export default function DashboardPage() {
         )}
 
         {/* Activity Feed + Recent Conversations */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div 
+          className={`grid grid-cols-1 lg:grid-cols-2 gap-6 transition-all duration-700 delay-200 ease-out ${
+            mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
+          }`}
+        >
           {/* Activity Feed */}
           <Card className="!p-0 overflow-hidden">
             <div className="px-5 py-4 border-b border-[#e5e2dd] flex items-center justify-between">

@@ -43,19 +43,9 @@ export function HeroSection() {
                 href="/register"
                 className="inline-flex items-center justify-center h-10 px-6 rounded-lg bg-[#111] text-white hover:bg-[#333] font-medium transition-colors"
               >
-                Mulai Gratis
-              </Link>
-              <Link
-                href="/demo"
-                className="inline-flex items-center justify-center h-10 px-6 rounded-lg border border-[#f0ede8] text-[#5c5a52] hover:bg-[#f5f4f0] font-medium transition-colors"
-              >
-                Book Demo
+                Daftar Sekarang
               </Link>
             </div>
-
-            <p className="mt-4 text-xs text-muted-foreground">
-              Gratis 14 hari • Tidak perlu kartu kredit
-            </p>
           </div>
 
           {/* Right: WhatsApp Mockup */}
@@ -71,7 +61,7 @@ export function HeroSection() {
                 </div>
                 <div className="flex-1 mx-4">
                   <div className="bg-[#2b3d4f] rounded-md px-3 py-1 text-xs text-muted-foreground text-center">
-                    chat.balabsro.ai
+                    chat.balasbro.ai
                   </div>
                 </div>
               </div>

@@ -23,16 +23,11 @@ function VerifyEmailContent() {
     <div className="min-h-screen bg-background flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 mb-3">
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </div>
-            <span className="text-xl font-semibold text-on-surface" style={{ fontFamily: "Instrument Serif, serif" }}>
-              BalasBro.ai
+          <Link href="/" className="inline-flex items-center justify-center gap-2 mb-3">
+            <span className="text-lg font-semibold text-on-surface" style={{ fontFamily: "Instrument Serif, serif" }}>
+              BalasBro<span className="text-[#3a7a55]">.ai</span>
             </span>
-          </div>
+          </Link>
         </div>
 
         <div className="bg-card rounded-xl border border-border p-6 shadow-card">

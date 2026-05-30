@@ -4,6 +4,38 @@ import * as React from "react"
 import { useEffect, useRef } from "react"
 import { cn } from "@/lib/utils"
 
+const mainFeatures = [
+  {
+    icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      </svg>
+    ),
+    title: "Inbox Terpusat",
+    description: "Kelola semua pesan dari berbagai nomor WA dan tim dalam satu dashboard yang intuitif.",
+  },
+  {
+    icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M22 2L11 13" />
+        <path d="M22 2l-7 20-4-9-9-4 20-7z" />
+      </svg>
+    ),
+    title: "Broadcast Messages",
+    description: "Kirim pesan massal ke ribuan pelanggan dengan personalisasi untuk boost penjualan.",
+  },
+  {
+    icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+      </svg>
+    ),
+    title: "Integrasi API",
+    description: "Hubungkan dengan sistem CRM, ERP, atau database internal yang sudah Anda gunakan.",
+  },
+]
+
 const supportFeatures = [
   {
     icon: (
@@ -105,6 +137,7 @@ function FeatureCard({
 export function FeatureSplitGrid() {
   const ref = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = React.useState(false)
+  const [activeTab, setActiveTab] = React.useState<"fitur" | "cara-kerja" | "solusi">("fitur")
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -116,8 +149,8 @@ export function FeatureSplitGrid() {
   }, [])
 
   return (
-    <section ref={ref} className="py-20">
-      <div className="max-w-6xl mx-auto px-6">
+    <section ref={ref} id="cara-kerja-solusi" className="py-20 bg-[#fafaf8]">
+      <div className="max-w-4xl mx-auto px-6">
         {/* Section header */}
         <div className="text-center mb-12">
           <p
@@ -126,81 +159,152 @@ export function FeatureSplitGrid() {
               visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
             )}
           >
-            Fitur Lengkap
+            Keunggulan BalasBro
           </p>
           <h2
             className={cn(
-              "text-3xl font-semibold text-on-surface mb-4 transition-all duration-500 delay-100",
+              "text-3xl font-semibold text-on-surface mb-8 transition-all duration-500 delay-100",
               visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
             )}
             style={{ fontFamily: "Instrument Serif, serif" }}
           >
             Semua yang Anda butuhkan dalam satu platform
           </h2>
-          <p
+          
+          {/* Custom Tabs Header */}
+          <div 
             className={cn(
-              "text-on-surface-variant max-w-2xl mx-auto transition-all duration-500 delay-200",
+              "inline-flex items-center p-1.5 bg-[#e5e2dd] rounded-2xl transition-all duration-500 delay-200",
               visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
             )}
           >
-            Dari support hingga sales, BalasBro.ai menangani seluruh customer journey
-            Anda secara otomatis.
-          </p>
+            <button
+              onClick={() => setActiveTab("fitur")}
+              className={cn(
+                "relative px-8 py-3 text-sm font-semibold rounded-xl transition-all duration-300",
+                activeTab === "fitur" ? "text-primary shadow-sm" : "text-[#8a8580] hover:text-[#404942]"
+              )}
+            >
+              {activeTab === "fitur" && (
+                <div className="absolute inset-0 bg-white rounded-xl shadow-sm transition-all duration-300" style={{ zIndex: -1 }} />
+              )}
+              Fitur Utama
+            </button>
+            <button
+              onClick={() => setActiveTab("cara-kerja")}
+              className={cn(
+                "relative px-8 py-3 text-sm font-semibold rounded-xl transition-all duration-300",
+                activeTab === "cara-kerja" ? "text-primary shadow-sm" : "text-[#8a8580] hover:text-[#404942]"
+              )}
+            >
+              {activeTab === "cara-kerja" && (
+                <div className="absolute inset-0 bg-white rounded-xl shadow-sm transition-all duration-300" style={{ zIndex: -1 }} />
+              )}
+              Cara Kerja
+            </button>
+            <button
+              onClick={() => setActiveTab("solusi")}
+              className={cn(
+                "relative px-8 py-3 text-sm font-semibold rounded-xl transition-all duration-300",
+                activeTab === "solusi" ? "text-primary shadow-sm" : "text-[#8a8580] hover:text-[#404942]"
+              )}
+            >
+              {activeTab === "solusi" && (
+                <div className="absolute inset-0 bg-white rounded-xl shadow-sm transition-all duration-300" style={{ zIndex: -1 }} />
+              )}
+              Solusi
+            </button>
+          </div>
         </div>
 
-        {/* Split grid */}
-        <div className="grid md:grid-cols-2 gap-6">
-          {/* Support panel */}
+        {/* Tab Content with animations */}
+        <div className="relative min-h-[400px]">
+          {/* Fitur Panel */}
           <div
             className={cn(
-              "rounded-2xl p-6 transition-all duration-700",
-              visible ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-8"
+              "absolute inset-0 transition-all duration-500 rounded-2xl p-8",
+              activeTab === "fitur" 
+                ? "opacity-100 translate-x-0 z-10 pointer-events-auto" 
+                : "opacity-0 -translate-x-8 z-0 pointer-events-none"
+            )}
+            style={{ background: "linear-gradient(135deg, #1f2937 0%, #111827 100%)" }}
+          >
+            <div className="flex items-center gap-3 mb-8">
+              <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
+                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                </svg>
+              </div>
+              <div>
+                <p className="text-xs text-white/60 uppercase tracking-wider">Fitur Utama</p>
+                <h3 className="text-2xl font-semibold text-white" style={{ fontFamily: "Instrument Serif, serif" }}>Platform Komprehensif</h3>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {mainFeatures.map((f, i) => (
+                <FeatureCard key={f.title} {...f} delay={activeTab === "fitur" ? 100 + i * 100 : 0} visible={activeTab === "fitur"} />
+              ))}
+            </div>
+          </div>
+
+          {/* Cara Kerja Panel (mapped to Support/How it works) */}
+          <div
+            className={cn(
+              "absolute inset-0 transition-all duration-500 rounded-2xl p-8",
+              activeTab === "cara-kerja" 
+                ? "opacity-100 translate-x-0 z-10 pointer-events-auto" 
+                : activeTab === "fitur" 
+                  ? "opacity-0 translate-x-8 z-0 pointer-events-none" 
+                  : "opacity-0 -translate-x-8 z-0 pointer-events-none"
             )}
             style={{ background: "linear-gradient(135deg, #2b3d4f 0%, #1a2733 100%)" }}
           >
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
+            <div className="flex items-center gap-3 mb-8">
+              <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
                   <path d="M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3z" />
                   <path d="M19 10v2a7 7 0 01-14 0v-2" />
                 </svg>
               </div>
               <div>
-                <p className="text-xs text-white/60 uppercase tracking-wider">Dukungan Pelanggan</p>
-                <h3 className="text-lg font-semibold text-white">Automated 24/7 Support</h3>
+                <p className="text-xs text-white/60 uppercase tracking-wider">Bagaimana Sistem Bekerja</p>
+                <h3 className="text-2xl font-semibold text-white" style={{ fontFamily: "Instrument Serif, serif" }}>Automated 24/7 Support</h3>
               </div>
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-4">
               {supportFeatures.map((f, i) => (
-                <FeatureCard key={f.title} {...f} delay={300 + i * 100} visible={visible} />
+                <FeatureCard key={f.title} {...f} delay={activeTab === "cara-kerja" ? 100 + i * 100 : 0} visible={activeTab === "cara-kerja"} />
               ))}
             </div>
           </div>
 
-          {/* Sales panel */}
+          {/* Solusi Panel (mapped to Sales/Solutions) */}
           <div
             className={cn(
-              "rounded-2xl p-6 transition-all duration-700",
-              visible ? "opacity-100 translate-x-0" : "opacity-0 translate-x-8"
+              "absolute inset-0 transition-all duration-500 rounded-2xl p-8",
+              activeTab === "solusi" 
+                ? "opacity-100 translate-x-0 z-10 pointer-events-auto" 
+                : "opacity-0 translate-x-8 z-0 pointer-events-none"
             )}
             style={{ background: "linear-gradient(135deg, #144a2d 0%, #0a2f1f 100%)" }}
           >
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
+            <div className="flex items-center gap-3 mb-8">
+              <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
                   <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
                 </svg>
               </div>
               <div>
-                <p className="text-xs text-white/60 uppercase tracking-wider">Penjualan & Growth</p>
-                <h3 className="text-lg font-semibold text-white">Sales & Conversions</h3>
+                <p className="text-xs text-white/60 uppercase tracking-wider">Solusi Bisnis</p>
+                <h3 className="text-2xl font-semibold text-white" style={{ fontFamily: "Instrument Serif, serif" }}>Sales & Conversions</h3>
               </div>
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-4">
               {salesFeatures.map((f, i) => (
-                <FeatureCard key={f.title} {...f} delay={400 + i * 100} visible={visible} />
+                <FeatureCard key={f.title} {...f} delay={activeTab === "solusi" ? 100 + i * 100 : 0} visible={activeTab === "solusi"} />
               ))}
             </div>
           </div>

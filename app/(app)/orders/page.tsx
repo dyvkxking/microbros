@@ -120,7 +120,7 @@ export default function OrdersPage() {
         </div>
 
         {/* Tabs */}
-        <div className="flex items-center gap-1 border-b border-[#e5e2dd] -mb-4 overflow-x-auto">
+        <div className="flex items-center gap-1 border-b border-[#e5e2dd] -mb-4 overflow-x-auto relative">
           {tabs.map((tab) => {
             const count =
               tab.value === "all"
@@ -130,21 +130,22 @@ export default function OrdersPage() {
                 : tab.value === "delivered"
                 ? deliveredCount
                 : null
+            const isActive = activeTab === tab.value
             return (
               <button
                 key={tab.value}
                 onClick={() => setActiveTab(tab.value)}
-                className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-all whitespace-nowrap ${
-                  activeTab === tab.value
-                    ? "border-[#3a7a55] text-[#3a7a55]"
-                    : "border-transparent text-[#8a8580] hover:text-[#111111]"
+                className={`relative px-4 py-2.5 text-sm font-semibold transition-all duration-300 whitespace-nowrap ${
+                  isActive
+                    ? "text-[#3a7a55]"
+                    : "text-[#8a8580] hover:text-[#111111]"
                 }`}
               >
                 {tab.label}
                 {count !== null && (
                   <span
-                    className={`ml-2 px-1.5 py-0.5 rounded-full text-[10px] ${
-                      activeTab === tab.value
+                    className={`ml-2 px-1.5 py-0.5 rounded-full text-[10px] transition-colors duration-300 ${
+                      isActive
                         ? "bg-[#3a7a55]/10 text-[#3a7a55]"
                         : "bg-[#f0ede8] text-[#8a8580]"
                     }`}
@@ -152,6 +153,11 @@ export default function OrdersPage() {
                     {count}
                   </span>
                 )}
+                <div
+                  className={`absolute bottom-0 left-0 w-full h-[2px] bg-[#3a7a55] transition-all duration-300 ease-out ${
+                    isActive ? "opacity-100 scale-x-100" : "opacity-0 scale-x-0"
+                  }`}
+                />
               </button>
             )
           })}

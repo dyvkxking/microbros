@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Eye, EyeOff, Loader2, ArrowRight, Check } from "lucide-react"
@@ -15,6 +15,11 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -53,52 +58,41 @@ export default function RegisterPage() {
     }
   }
 
-  const benefits = [
-    "AI auto-reply 24/7 untuk WhatsApp",
-    "Klasifikasi intent pelanggan otomatis",
-    "Dashboard analytics real-time",
-    "Gratisselama 14 hari, tanpa kartu kredit",
-  ]
 
   return (
-    <div className="min-h-screen bg-[#fafaf8] flex items-center justify-center p-4">
-      <div className="w-full max-w-sm">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <div className="flex items-center justify-center gap-2.5 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-[#3a7a55] flex items-center justify-center shadow-sm">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"
-                  stroke="white"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
+    <div className="min-h-screen bg-[#fafaf8] flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Top Bar */}
+      <div className="absolute top-0 left-0 right-0 z-50 border-b border-[#e5e2dd]/60 bg-white/50 backdrop-blur-md">
+        <div className="w-full px-6 md:px-12 py-4 flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2.5">
             <span
-              className="text-2xl font-semibold text-[#111111]"
+              className="text-lg font-semibold text-[#111111]"
               style={{ fontFamily: "'Instrument Serif', serif" }}
             >
-              BalasBro.ai
+              BalasBro<span className="text-[#3a7a55]">.ai</span>
             </span>
-          </div>
-          <p className="text-sm text-[#8a8580]">Buat workspace baru untuk bisnis Anda</p>
-        </div>
+          </Link>
 
-        {/* Benefits strip */}
-        <div className="bg-white rounded-2xl border border-[#e5e2dd] p-4 mb-4 flex items-start gap-3">
-          <div className="flex-1 space-y-2">
-            {benefits.map((benefit, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <div className="w-5 h-5 rounded-full bg-[#dcfce7] flex items-center justify-center flex-shrink-0">
-                  <Check size={12} className="text-[#16a34a]" />
-                </div>
-                <span className="text-xs text-[#404942]">{benefit}</span>
-              </div>
-            ))}
-          </div>
+          <Link
+            href="/login"
+            className="inline-flex items-center justify-center h-8 px-4 rounded-lg bg-[#111] text-white hover:bg-[#333] text-sm font-medium transition-colors"
+          >
+            Masuk
+          </Link>
+        </div>
+      </div>
+
+      <div 
+        className={`w-full max-w-sm transition-all duration-700 ease-out ${
+          mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
+        }`}
+      >
+        {/* Title */}
+        <div className="text-center mb-8">
+          <h1 className="text-2xl font-semibold text-[#111111] mb-2" style={{ fontFamily: "'Instrument Serif', serif" }}>
+            Buat Akun
+          </h1>
+          <p className="text-sm text-[#8a8580]">Buat workspace baru untuk bisnis Anda</p>
         </div>
 
         {/* Card */}
@@ -220,11 +214,7 @@ export default function RegisterPage() {
           </Link>
         </p>
 
-        <p className="text-center text-xs text-[#8a8580] mt-4">
-          Dengan mendaftar, Anda menyetujui{" "}
-          <span className="text-[#3a7a55]">Syarat Layanan</span> dan{" "}
-          <span className="text-[#3a7a55]">Kebijakan Privasi</span>
-        </p>
+
       </div>
     </div>
   )

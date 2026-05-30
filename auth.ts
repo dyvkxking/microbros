@@ -1,4 +1,5 @@
 import { createNeonAuth } from "@neondatabase/auth/next/server"
+import type { SessionPayload } from "@/lib/session"
 
 const neonAuth = createNeonAuth({
   baseUrl: process.env.NEON_AUTH_BASE_URL ?? "https://auth.neon.tech",

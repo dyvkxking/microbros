@@ -50,7 +50,7 @@ export function CtaSection() {
             visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
           )}
         >
-          Bergabung dengan 2.500+ bisnis Indonesia yang sudah menggunakan BalasBro.ai
+          Bergabung dengan bisnis-bisnis Indonesia yang sudah menggunakan BalasBro.ai
           untuk automate customer service dan boost conversion.
         </p>
 
@@ -64,24 +64,9 @@ export function CtaSection() {
             href="/register"
             className="inline-flex items-center justify-center h-10 px-8 rounded-lg bg-white text-primary hover:bg-white/90 font-semibold transition-colors"
           >
-            Mulai Gratis Sekarang
-          </Link>
-          <Link
-            href="/demo"
-            className="inline-flex items-center justify-center h-10 px-8 rounded-lg border border-white/30 text-white hover:bg-white/10 hover:border-white/50 font-medium transition-colors"
-          >
-            Book Demo 15 Menit
+            Daftar Sekarang
           </Link>
         </div>
-
-        <p
-          className={cn(
-            "mt-6 text-sm text-white/50 transition-all duration-700 delay-300",
-            visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
-          )}
-        >
-          Gratis 14 hari • Tidak perlu kartu kredit • Setup dalam 15 menit
-        </p>
       </div>
     </section>
   )

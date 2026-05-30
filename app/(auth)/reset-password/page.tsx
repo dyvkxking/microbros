@@ -64,25 +64,14 @@ function ResetPasswordForm() {
   // Logo component
   const Logo = () => (
     <div className="text-center mb-8">
-      <div className="flex items-center justify-center gap-2.5 mb-4">
-        <div className="w-10 h-10 rounded-xl bg-[#3a7a55] flex items-center justify-center shadow-sm">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"
-              stroke="white"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
+      <Link href="/" className="inline-flex items-center justify-center gap-2.5 mb-4">
         <span
-          className="text-2xl font-semibold text-[#111111]"
+          className="text-lg font-semibold text-[#111111]"
           style={{ fontFamily: "'Instrument Serif', serif" }}
         >
-          BalasBro.ai
+          BalasBro<span className="text-[#3a7a55]">.ai</span>
         </span>
-      </div>
+      </Link>
     </div>
   )
 

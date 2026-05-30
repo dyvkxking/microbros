@@ -173,25 +173,14 @@ export function ActiveNavSidebar({ user }: { user: User }) {
     <aside className="w-60 bg-white border-r border-[#f0ede8] flex flex-col flex-shrink-0">
       {/* Logo */}
       <div className="px-4 py-5 border-b border-[#f0ede8]">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#3a7a55] flex items-center justify-center">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
+        <Link href="/" className="flex items-center gap-2">
           <span
-            className="text-base font-semibold text-[#111111]"
+            className="text-lg font-semibold text-[#111111]"
             style={{ fontFamily: "Instrument Serif, serif" }}
           >
-            BalasBro
+            BalasBro<span className="text-[#3a7a55]">.ai</span>
           </span>
-        </div>
+        </Link>
       </div>
 
       {/* Main Nav */}
