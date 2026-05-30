@@ -1,12 +1,12 @@
 /**
- * GET /api/auth/session — get active session (Neon Auth only)
- * POST /api/auth/session — sign out and redirect to /
+ * GET /api/auth/session — get active session
+ * POST /api/auth/session — sign out (redirect to /)
  */
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/auth"
+import { getSession, signOut } from "@/auth"
 
-export async function GET(_req: NextRequest) {
-  const session = await auth.getSession()
+export async function GET(req: NextRequest) {
+  const session = await getSession()
   if (!session) {
     return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
   }
@@ -15,11 +15,13 @@ export async function GET(_req: NextRequest) {
       id: (session as any).id,
       name: (session as any).name,
       email: (session as any).email,
+      role: (session as any).role,
+      businessId: (session as any).businessId,
     },
   })
 }
 
 export async function POST(req: NextRequest) {
-  await auth.signOut()
+  await signOut()
   return NextResponse.redirect(new URL("/", req.url))
 }

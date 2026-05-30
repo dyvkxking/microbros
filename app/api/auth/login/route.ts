@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
-import { auth } from "@/auth"
+import { signIn } from "@/auth"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 
@@ -37,17 +37,17 @@ export async function POST(req: NextRequest) {
 
     const { email, password } = parsed.data
 
-    // Sign in via Neon Auth — sets the __Secure-neon-auth.session_token cookie
-    const result = await auth.signIn.email({ email, password })
+    // Sign in via Supabase Auth
+    const { data, error } = await signIn(email, password)
 
-    if (result.error) {
+    if (error) {
       return NextResponse.json(
-        { error: result.error.message || "Email atau password salah", code: "INVALID_CREDENTIALS" },
+        { error: error.message || "Email atau password salah", code: "INVALID_CREDENTIALS" },
         { status: 401, headers }
       )
     }
 
-    return NextResponse.json({ success: true }, { status: 200, headers })
+    return NextResponse.json({ success: true, user: data.user }, { status: 200, headers })
   } catch (error) {
     const err = error instanceof Error ? error.message : String(error)
     console.error("[Login] Error:", err)

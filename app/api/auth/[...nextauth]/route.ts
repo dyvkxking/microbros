@@ -1,20 +1,13 @@
-import { auth } from "@/auth"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
-import type { NextRequest } from "next/server"
+/**
+ * [...nextauth] route — Supabase Auth handles sessions client-side
+ * No server-side NextAuth handler needed
+ */
+import { NextResponse } from "next/server"
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const handlers = (auth.handler() as any)
-
-export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-             req.headers.get("x-real-ip") ||
-             "unknown"
-  const key = `ratelimit:auth:login:${ip}`
-  const { success } = rateLimit(key, 10, 15 * 60 * 1000) // 10 attempts per 15 min
-  if (!success) {
-    return new Response("Too Many Requests", { status: 429 })
-  }
-  return handlers.POST(req)
+export async function GET() {
+  return NextResponse.json({ error: "Auth handled by Supabase" }, { status: 404 })
 }
 
-export const GET = handlers.GET
+export async function POST() {
+  return NextResponse.json({ error: "Auth handled by Supabase" }, { status: 404 })
+}

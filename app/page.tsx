@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation"
-import { auth } from "../auth"
+import { getSession } from "@/auth"
 import { NavBar } from "@/components/landing/nav-bar"
 import { HeroSection } from "@/components/landing/hero-section"
 import { LogoBar } from "@/components/landing/logo-bar"
@@ -12,7 +12,7 @@ import { Footer } from "@/components/landing/footer"
 import { FloatingWhatsAppWidget } from "@/components/landing/floating-whatsapp-widget"
 
 export default async function RootPage() {
-  const session = await auth.getSession()
+  const session = await getSession()
   if (session) {
     redirect("/dashboard")
   }
