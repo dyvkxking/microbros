@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 import { can } from "@/lib/rbac"
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const rateLimitKey = getRateLimitKey(req, "customers-get")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 100, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 100, 60000)
   const headers = {
     "X-RateLimit-Limit": "100",
     "X-RateLimit-Remaining": String(remaining),
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
   if (!customer) return NextResponse.json({ error: "Not found" }, { status: 404 })
 
-  const userBusinessId = (session as any)?.user?.businessId
+  const userBusinessId = session.businessId
   if (!userBusinessId) return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
   if (customer.businessId !== userBusinessId) {
     return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
@@ -55,7 +55,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const rateLimitKey = getRateLimitKey(req, "customers-patch")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 50, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 50, 60000)
   const headers = {
     "X-RateLimit-Limit": "50",
     "X-RateLimit-Remaining": String(remaining),
@@ -72,7 +72,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const session = await getSession()
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const userRole = (session as any)?.user?.role || ""
+  const userRole = session.role
   if (!can(userRole, "customers:write")) {
     return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
   }
@@ -86,7 +86,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     data: { name, phone },
   })
 
-  const userBusinessId = (session as any)?.user?.businessId
+  const userBusinessId = session.businessId
   if (!userBusinessId) return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
   if (customer.businessId !== userBusinessId) {
     return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })

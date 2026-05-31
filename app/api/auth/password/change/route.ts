@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import bcrypt from "bcryptjs"
-import { auth } from "@/auth"
+import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 
 const ChangePasswordSchema = z.object({
@@ -13,7 +13,7 @@ const ChangePasswordSchema = z.object({
 
 export async function POST(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "change-password")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 5, 60 * 1000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 5, 60 * 1000)
   const headers = {
     "X-RateLimit-Limit": "5",
     "X-RateLimit-Remaining": String(remaining),
@@ -27,12 +27,12 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const session = await auth.getSession()
+  const session = await getSession()
   if (!session) {
     return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
   }
 
-  const userId = (session as any).id
+  const userId = session.id
   const parsed = ChangePasswordSchema.safeParse(await req.json())
   if (!parsed.success) {
     return NextResponse.json(

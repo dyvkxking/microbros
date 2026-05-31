@@ -103,7 +103,7 @@ export default function BulkMessagePage() {
   return (
     <div className="min-h-screen bg-[#fafaf8]">
       {/* Header */}
-      <div className="bg-white border-b border-[#e5e2dd] px-6 py-4">
+      <div className="bg-white border-b border-[#e5e2dd] px-6 py-4 max-w-7xl mx-auto">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link
@@ -115,7 +115,7 @@ export default function BulkMessagePage() {
             <div>
               <h1
                 className="text-xl font-semibold text-[#111111]"
-                style={{ fontFamily: "'Instrument Serif', serif" }}
+                style={{ fontFamily: "var(--font-outfit)" }}
               >
                 Pesan Massal
               </h1>

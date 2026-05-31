@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { z } from "zod"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 import { can } from "@/lib/rbac"
 
@@ -11,7 +11,7 @@ const EscalationRuleSchema = z.object({
   type: z.enum(["INTENT", "KEYWORD", "ORDER_VALUE"]),
   keywords: z.array(z.string()).optional().default([]),
   minOrderValue: z.number().positive().optional(),
-  notifyVia: z.enum(["whatsapp", "email"]).default("whatsapp"),
+  notifyVia: z.enum(["whatsapp", "email"]).optional().default("whatsapp"),
   notifyUserId: z.string().optional(),
   messageTemplate: z.string().max(500).optional(),
   isActive: z.boolean().default(true),
@@ -19,7 +19,7 @@ const EscalationRuleSchema = z.object({
 
 export async function GET(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "escalation-rules-get")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 60, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 60, 60000)
   const headers = {
     "X-RateLimit-Limit": "60",
     "X-RateLimit-Remaining": String(remaining),
@@ -40,12 +40,12 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
-    const userRole = (session as any)?.user?.role || ""
+    const userRole = session.role
     if (!can(userRole, "escalation:read")) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
-    const businessId = (session as any)?.user?.businessId || ""
+    const businessId = session.businessId
 
     const rules = await prisma.escalationRule.findMany({
       where: { businessId },
@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "escalation-rules-post")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 20, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 20, 60000)
   if (!success) {
     return NextResponse.json(
       { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
@@ -76,12 +76,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
-    const userRole = (session as any)?.user?.role || ""
+    const userRole = session.role
     if (!can(userRole, "escalation:write")) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
-    const businessId = (session as any)?.user?.businessId || ""
+    const businessId = session.businessId
 
     const parsed = EscalationRuleSchema.safeParse(await req.json())
     if (!parsed.success) {

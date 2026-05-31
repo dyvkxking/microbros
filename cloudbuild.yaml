@@ -1,0 +1,14 @@
+# Cloud Build configuration for BalasBro.ai
+# Using Kaniko with Artifact Registry (us-central1)
+
+steps:
+  - name: 'gcr.io/kaniko-project/executor:latest'
+    args:
+      - '--dockerfile=Dockerfile'
+      - '--context=dir://workspace'
+      - '--destination=us-central1-docker.pkg.dev/balasbro-498004/microbros/microbros:latest'
+
+timeout: '1200s'
+
+options:
+  machineType: 'E2_HIGHCPU_8'

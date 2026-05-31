@@ -18,8 +18,8 @@ export function NavBar() {
       className={cn(
         "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
         scrolled
-          ? "bg-background/95 backdrop-blur-md border-b border-border shadow-sm"
-          : "bg-transparent"
+          ? "bg-[#fafaf8]/80 backdrop-blur-md border-b border-[#e5e2dd] shadow-sm"
+          : "bg-[#fafaf8]/70 backdrop-blur-sm border-b border-transparent"
       )}
     >
       <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
@@ -45,7 +45,7 @@ export function NavBar() {
           </div>
           <span
             className="text-lg font-semibold text-on-surface"
-            style={{ fontFamily: "Instrument Serif, serif" }}
+            style={{ fontFamily: "var(--font-outfit)" }}
           >
             BalasBro.ai
           </span>
@@ -64,12 +64,6 @@ export function NavBar() {
             className="text-sm text-on-surface-variant hover:text-on-surface transition-colors"
           >
             Cara Kerja
-          </Link>
-          <Link
-            href="/pricing"
-            className="text-sm text-on-surface-variant hover:text-on-surface transition-colors"
-          >
-            Harga
           </Link>
           <Link
             href="/solutions"

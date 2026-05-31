@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 import { can } from "@/lib/rbac"
 
 export async function GET(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "reports-get")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 30, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 30, 60000)
   const headers = {
     "X-RateLimit-Limit": "30",
     "X-RateLimit-Remaining": String(remaining),
@@ -28,14 +28,14 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
-    const userRole = (session as any)?.user?.role || ""
+    const userRole = session.role
     if (!can(userRole, "reports:read")) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
     const { searchParams } = new URL(req.url)
     const period = searchParams.get("period") || "7d" // 7d, 30d, 90d
-    const businessId = (session as any)?.user?.businessId || ""
+    const businessId = session.businessId
 
     let days = 7
     if (period === "30d") days = 30

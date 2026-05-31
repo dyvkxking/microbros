@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { verifyTOTP, decryptMFASecret } from "@/lib/mfa"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 
 const VerifySchema = z.object({
@@ -12,7 +12,7 @@ const VerifySchema = z.object({
 
 export async function POST(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "mfa-verify")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 10, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 10, 60000)
   const headers = {
     "X-RateLimit-Limit": "10",
     "X-RateLimit-Remaining": String(remaining),
@@ -57,8 +57,6 @@ export async function POST(req: NextRequest) {
     }
 
     // TOTP valid — user has proven their identity.
-    // Return success with user data; the frontend will redirect to dashboard.
-    // A new session will be established when they next sign in.
     return NextResponse.json({
       success: true,
       user: { id: user.id, email: user.email, name: user.name },

@@ -2,8 +2,8 @@
 
 import { useState } from "react"
 import useSWR from "swr"
-import { Eye, EyeOff, Key, Smartphone, Shield, Loader2, CheckCircle2, Monitor, Trash2 } from "lucide-react"
-import { Toggle, Card } from "@/components/design-system"
+import { Eye, EyeOff, Key, Loader2, CheckCircle2, Monitor, Trash2 } from "lucide-react"
+import { Card } from "@/components/design-system"
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
@@ -43,8 +43,33 @@ export default function SecurityPage() {
   const [confirmPassword, setConfirmPassword] = useState("")
   const [passwordError, setPasswordError] = useState("")
 
-  const { data: meData, mutate } = useSWR<{ user: { mfaEnabled: boolean } }>("/api/me", fetcher)
+  const { data: sessionsData, mutate: mutateSessions } = useSWR<SessionsResponse>("/api/me/sessions", fetcher)
+  const { data: meData, mutate: mutateMe } = useSWR<{ user: { mfaEnabled: boolean } }>("/api/me", fetcher)
+  const sessions = sessionsData?.sessions || []
   const mfaEnabled = meData?.user?.mfaEnabled ?? false
+
+  async function handleRevokeSession(sessionId: string) {
+    try {
+      const res = await fetch(`/api/me/sessions?sessionId=${sessionId}`, { method: "DELETE" })
+      if (res.ok) {
+        mutateSessions()
+      }
+    } catch {
+      // Silently fail — session management is non-critical
+    }
+  }
+
+  async function handleToggleMFA() {
+    setMfaLoading(true)
+    try {
+      const res = await fetch("/api/auth/mfa/toggle", { method: "POST" })
+      if (res.ok) {
+        mutateMe()
+      }
+    } finally {
+      setMfaLoading(false)
+    }
+  }
 
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault()
@@ -86,35 +111,19 @@ export default function SecurityPage() {
     }
   }
 
-  async function handleToggleMFA() {
-    setMfaLoading(true)
-    try {
-      await fetch("/api/auth/mfa/toggle", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      })
-      mutate()
-    } finally {
-      setMfaLoading(false)
-    }
-  }
-
-  const { data: sessionsData } = useSWR<SessionsResponse>("/api/me/sessions", fetcher)
-  const sessions = sessionsData?.sessions || []
-
   return (
     <div className="min-h-screen bg-[#fafaf8] p-6">
-      <div className="max-w-2xl">
+      <div className="max-w-2xl mx-auto">
         {/* Header */}
         <div className="mb-6">
           <h1
             className="text-2xl font-semibold text-[#111111]"
-            style={{ fontFamily: "'Instrument Serif', serif" }}
+            style={{ fontFamily: "var(--font-outfit)" }}
           >
             Keamanan
           </h1>
           <p className="text-sm text-[#8a8580] mt-0.5">
-            Kelola password dan autentikasi dua faktor
+            Kelola password akun Anda
           </p>
         </div>
 
@@ -226,7 +235,7 @@ export default function SecurityPage() {
           <Card>
             <div className="flex items-center gap-2 mb-5">
               <div className="w-8 h-8 rounded-xl bg-[#f0ede8] flex items-center justify-center text-[#8a8580]">
-                <Smartphone size={16} />
+                <Key size={16} />
               </div>
               <div>
                 <h2 className="text-sm font-semibold text-[#111111]">Autentikasi Dua Faktor</h2>
@@ -237,7 +246,10 @@ export default function SecurityPage() {
             <div className="flex items-center justify-between py-3 border-b border-[#f0ede8]">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#dbeafe] flex items-center justify-center text-[#2563eb]">
-                  <Shield size={18} />
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                  </svg>
                 </div>
                 <div>
                   <p className="text-sm font-medium text-[#111111]">
@@ -247,7 +259,7 @@ export default function SecurityPage() {
                     {mfaEnabled
                       ? "Akun dilindungi dengan autentikasi dua faktor"
                       : "Lindungi akun dengan 2FA"}
-                  </p>
+</p>
                 </div>
               </div>
               <button
@@ -305,7 +317,10 @@ export default function SecurityPage() {
                       </div>
                     </div>
                     {!sess.isCurrent && (
-                      <button className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-[#dc2626] hover:bg-[#fee2e2] transition-colors">
+                      <button
+                        onClick={() => handleRevokeSession(sess.id)}
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-[#dc2626] hover:bg-[#fee2e2] transition-colors"
+                      >
                         <Trash2 size={12} />
                         Cabut
                       </button>

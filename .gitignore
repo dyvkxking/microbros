@@ -3,6 +3,7 @@ node_modules/
 .env
 .env.local
 .env.*.local
+.env.prod
 *.log
 .DS_Store
 *.pem
@@ -16,3 +17,6 @@ __pycache__/
 *.pyc
 .pnp
 .pnp.js
+.playwright-mcp/
+screenshots/
+testing/

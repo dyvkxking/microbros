@@ -14,8 +14,8 @@ BalasBro.ai is a WhatsApp-first AI-powered customer service and order management
 
 ### Backend
 - **Framework:** Next.js API Routes (serverless)
-- **Database:** Neon PostgreSQL (via Prisma ORM)
-- **Auth:** NextAuth v5 (Better Auth / Neon Auth) with JWT sessions
+- **Database:** Supabase PostgreSQL (via Prisma ORM)
+- **Auth:** Supabase Auth with @supabase/ssr for server-side sessions
 - **AI:** Google Vertex AI (Gemini) for classification, auto-reply, order extraction
 - **WhatsApp:** WhatsApp Business API via webhook (HMAC-verified)
 - **Cache/Queue:** Upstash Redis + QStash
@@ -26,7 +26,7 @@ BalasBro.ai is a WhatsApp-first AI-powered customer service and order management
 - `package.json` — dependencies and scripts
 - `tailwind.config.ts` — design system tokens (Forest Intelligence)
 - `tsconfig.json` — TypeScript configuration with `@/*` path alias
-- `auth.ts` — NextAuth v5 configuration
+- `auth.ts` — Supabase Auth helpers for session management
 - `middleware.ts` — auth protection for `(app)` routes
 
 ### App Structure

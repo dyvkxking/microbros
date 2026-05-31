@@ -26,7 +26,7 @@ export function LogoBar() {
             visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
           )}
         >
-          Dipercaya oleh <span className="font-semibold text-on-surface">2.500+</span> bisnis Indonesia
+          Dipercaya oleh <span className="font-semibold text-on-surface">1000+</span> bisnis di Indonesia
         </p>
 
         <div

@@ -38,7 +38,7 @@ export function CtaSection() {
             "text-3xl md:text-4xl font-semibold text-white mb-6 transition-all duration-700",
             visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
           )}
-          style={{ fontFamily: "Instrument Serif, serif" }}
+          style={{ fontFamily: "var(--font-outfit)" }}
         >
           Siap tingkatkan customer service{" "}
           <span className="text-secondary">Tanpa ribet?</span>
@@ -50,7 +50,7 @@ export function CtaSection() {
             visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
           )}
         >
-          Bergabung dengan 2.500+ bisnis Indonesia yang sudah menggunakan BalasBro.ai
+          Bergabung dengan 1000+ bisnis yang sudah menggunakan BalasBro.ai
           untuk automate customer service dan boost conversion.
         </p>
 

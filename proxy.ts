@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "./auth"
+import { getSession } from "./auth"
 
 export async function proxy(req: NextRequest) {
-  const session = await auth.getSession()
+  const session = await getSession()
 
   if (!session) {
     const loginUrl = new URL("/login", req.url)

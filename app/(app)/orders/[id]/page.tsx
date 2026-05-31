@@ -97,7 +97,7 @@ export default function OrderDetailPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto">
+    <div className="flex-1 overflow-auto max-w-7xl mx-auto">
       {/* Header */}
       <div className="px-6 py-4 border-b border-border bg-card flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -107,7 +107,7 @@ export default function OrderDetailPage() {
           <div>
             <h1
               className="text-lg font-semibold text-on-surface"
-              style={{ fontFamily: "Instrument Serif, serif" }}
+              style={{ fontFamily: "var(--font-outfit)" }}
             >
               Pesanan {order.id}
             </h1>

@@ -25,7 +25,7 @@ export function HeroSection() {
 
             <h1
               className="text-4xl sm:text-5xl lg:text-6xl font-semibold text-on-surface leading-tight mb-6"
-              style={{ fontFamily: "Instrument Serif, serif" }}
+              style={{ fontFamily: "var(--font-outfit)" }}
             >
               Balas Pesan WhatsApp{" "}
               <span className="text-primary">Dengan AI,</span>
@@ -35,7 +35,7 @@ export function HeroSection() {
 
             <p className="text-lg text-on-surface-variant max-w-lg mb-8 leading-relaxed">
               Otomatis balas chat pelanggan, klasifikasi pesanan, dan kelola order
-              — semua dari satu dashboard. Dirancang untuk bisnis Indonesia.
+              — semua dari satu dashboard.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">

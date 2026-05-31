@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import crypto from "crypto"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { sendPasswordResetEmail } from "@/lib/email"
 
 const ResetRequestSchema = z.object({
@@ -15,7 +15,7 @@ const ResetRequestSchema = z.object({
 
 export async function POST(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "password-reset-request")
-  const { success } = rateLimit(rateLimitKey, 3, 15 * 60 * 1000) // 3 per 15 min
+  const { success } = await rateLimitAsync(rateLimitKey, 3, 15 * 60 * 1000) // 3 per 15 min
   if (!success) {
     return NextResponse.json(
       { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
@@ -51,8 +51,7 @@ export async function POST(req: NextRequest) {
   await prisma.user.update({
     where: { id: user.id },
     data: {
-      // Store reset token with expiry using a JSON field or separate table
-      // For now, we reuse mfaRecoveryCodes as temp storage (rename to tempTokens in future)
+      // Stores reset token with expiry in the mfaRecoveryCodes field (repurposed for password reset tokens)
       mfaRecoveryCodes: JSON.stringify({ type: "password_reset", token: hashedToken, expiresAt }),
     },
   })

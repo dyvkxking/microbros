@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import { useParams } from "next/navigation"
 import useSWR from "swr"
 import {
@@ -12,7 +12,6 @@ import {
   Clock,
   AlertTriangle,
   Loader2,
-  X,
   MoreHorizontal,
   ArrowLeft,
 } from "lucide-react"
@@ -104,24 +103,27 @@ export default function ConversationsPage() {
 
   const { data: conversationsData, isLoading: convLoading } = useSWR<ConversationsResponse>(
     "/api/conversations",
-    fetcher
+    fetcher,
+    {
+      // Only refresh every 30 seconds - conversation list doesn't need real-time
+      refreshInterval: 30000,
+      revalidateOnFocus: false,
+      keepPreviousData: true,
+    }
   )
 
   const { data: messagesData, isLoading: msgLoading, mutate: mutateMessages } = useSWR<MessagesResponse>(
     selectedId ? `/api/conversations/${selectedId}/messages` : null,
     fetcher,
-    { refreshInterval: selectedId ? 5000 : 0 }
+    {
+      // Only poll every 15 seconds when a conversation is selected
+      refreshInterval: selectedId ? 15000 : 0,
+      revalidateOnFocus: false,
+      keepPreviousData: true,
+    }
   )
 
   const conversations = conversationsData?.conversations || []
-
-  const filtered = conversations.filter((c) => {
-    const searchMatch =
-      (c.customer.name || c.customer.phone).toLowerCase().includes(search.toLowerCase()) ||
-      c.customer.phone.includes(search)
-    const tabMatch = activeTab === "all" || c.status === activeTab
-    return searchMatch && tabMatch
-  })
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -130,7 +132,28 @@ export default function ConversationsPage() {
     }
   }, [messagesData?.messages?.length])
 
-  async function handleSendReply() {
+  const selectedConversation = conversations.find((c) => c.id === selectedId)
+  const messages = messagesData?.messages || []
+
+  // Memoize filtered conversations to avoid re-filtering on every render
+  const filteredConversations = useMemo(() => {
+    return conversations.filter((c) => {
+      const searchMatch =
+        (c.customer.name || c.customer.phone).toLowerCase().includes(search.toLowerCase()) ||
+        c.customer.phone.includes(search)
+      const tabMatch = activeTab === "all" || c.status === activeTab
+      return searchMatch && tabMatch
+    })
+  }, [conversations, search, activeTab])
+
+  // Memoize open/pending counts
+  const { openCount, pendingCount } = useMemo(() => ({
+    openCount: conversations.filter((c) => c.status === "open").length,
+    pendingCount: conversations.filter((c) => c.status === "pending").length,
+  }), [conversations])
+
+  // Memoize send handler
+  const handleSendReply = useCallback(async () => {
     if (!replyText.trim() || !selectedId || sending) return
     setSending(true)
     try {
@@ -148,14 +171,7 @@ export default function ConversationsPage() {
     } finally {
       setSending(false)
     }
-  }
-
-  const selectedConversation = conversations.find((c) => c.id === selectedId)
-  const messages = messagesData?.messages || []
-
-  // Split conversations by status for counts
-  const openCount = conversations.filter((c) => c.status === "open").length
-  const pendingCount = conversations.filter((c) => c.status === "pending").length
+  }, [replyText, selectedId, sending, mutateMessages])
 
   return (
     <div className="flex h-full bg-[#fafaf8]">
@@ -170,7 +186,7 @@ export default function ConversationsPage() {
           <div className="flex items-center justify-between mb-4">
             <h1
               className="text-xl font-semibold text-[#111111]"
-              style={{ fontFamily: "'Instrument Serif', serif" }}
+              style={{ fontFamily: "var(--font-outfit)" }}
             >
               Percakapan
             </h1>
@@ -258,7 +274,7 @@ export default function ConversationsPage() {
                 </div>
               ))}
             </div>
-          ) : filtered.length === 0 ? (
+          ) : filteredConversations.length === 0 ? (
             <EmptyState
               icon={<MessageSquare size={20} />}
               title="Belum ada percakapan"
@@ -266,7 +282,7 @@ export default function ConversationsPage() {
             />
           ) : (
             <div className="p-2">
-              {filtered.map((conv) => {
+              {filteredConversations.map((conv) => {
                 const isSelected = selectedId === conv.id
                 return (
                   <button

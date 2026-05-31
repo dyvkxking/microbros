@@ -53,11 +53,11 @@ export default function ReportsPage() {
     : []
 
   return (
-    <div className="p-6">
+    <div className="p-6 max-w-7xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <h1
           className="text-2xl font-semibold text-on-surface"
-          style={{ fontFamily: "Instrument Serif, serif" }}
+          style={{ fontFamily: "var(--font-outfit)" }}
         >
           Laporan & Analitik
         </h1>

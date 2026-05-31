@@ -72,7 +72,7 @@ function ResetPasswordForm() {
                   <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
-              <span className="text-xl font-semibold text-on-surface" style={{ fontFamily: "Instrument Serif, serif" }}>
+              <span className="text-xl font-semibold text-on-surface" style={{ fontFamily: "var(--font-outfit)" }}>
                 BalasBro.ai
               </span>
             </div>
@@ -84,7 +84,7 @@ function ResetPasswordForm() {
                 <path d="M20 6L9 17l-5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </div>
-            <h2 className="text-lg font-semibold text-on-surface mb-2" style={{ fontFamily: "Instrument Serif, serif" }}>
+            <h2 className="text-lg font-semibold text-on-surface mb-2" style={{ fontFamily: "var(--font-outfit)" }}>
               Password reset
             </h2>
             <p className="text-sm text-on-surface-variant mb-6">
@@ -112,7 +112,7 @@ function ResetPasswordForm() {
                 <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </div>
-            <span className="text-xl font-semibold text-on-surface" style={{ fontFamily: "Instrument Serif, serif" }}>
+            <span className="text-xl font-semibold text-on-surface" style={{ fontFamily: "var(--font-outfit)" }}>
               BalasBro.ai
             </span>
           </div>

@@ -7,7 +7,7 @@ import { z } from "zod"
 import crypto from "crypto"
 import bcrypt from "bcryptjs"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 
 const ResetConfirmSchema = z.object({
   token: z.string().min(1, "Token is required"),
@@ -16,7 +16,7 @@ const ResetConfirmSchema = z.object({
 
 export async function POST(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "password-reset-confirm")
-  const { success } = rateLimit(rateLimitKey, 5, 15 * 60 * 1000) // 5 per 15 min
+  const { success } = await rateLimitAsync(rateLimitKey, 5, 15 * 60 * 1000) // 5 per 15 min
   if (!success) {
     return NextResponse.json(
       { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   // Hash the token to compare against stored hash
   const hashedToken = crypto.createHash("sha256").update(token).digest("hex")
 
-  // Find user with matching reset token
+  // Find user with matching reset token — look for users with a stored password_reset token
   const users = await prisma.user.findMany({
     where: {
       mfaRecoveryCodes: { not: "" },
@@ -48,6 +48,7 @@ export async function POST(req: NextRequest) {
   for (const user of users) {
     try {
       const storedData = JSON.parse(user.mfaRecoveryCodes || "{}")
+      // Only match entries that are password_reset tokens (not MFA recovery codes)
       if (
         storedData.type === "password_reset" &&
         storedData.token === hashedToken &&
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
         break
       }
     } catch {
-      // Not valid JSON, skip
+      // Not valid JSON, skip (might be actual MFA recovery codes)
     }
   }
 

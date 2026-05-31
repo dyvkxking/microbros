@@ -59,49 +59,13 @@ export interface DecryptedTwilioAccount {
 
 /**
  * Get a Twilio account with its auth token decrypted.
+ * @deprecated This function references a non-existent TwilioAccount model.
+ *             The WhatsApp integration uses WhatsAppAccount instead.
  */
 export async function getDecryptedTwilioAccount(
-  where: { id?: string; accountSid?: string; businessId?: string }
+  _where: { id?: string; accountSid?: string; businessId?: string }
 ): Promise<DecryptedTwilioAccount | null> {
-  const account = await prisma.twilioAccount.findFirst({
-    where,
-    select: {
-      id: true,
-      accountSid: true,
-      authToken: true,
-      whatsappNumber: true,
-      messagingServiceSid: true,
-      businessName: true,
-      webhookVerifyToken: true,
-      isActive: true,
-      businessId: true,
-    },
-  })
-  if (!account) return null
-
-  try {
-    const decryptedToken = decryptAuthToken(account.authToken)
-    return {
-      id: account.id,
-      accountSid: account.accountSid,
-      authToken: decryptedToken,
-      whatsappNumber: account.whatsappNumber,
-      messagingServiceSid: account.messagingServiceSid,
-      businessName: account.businessName,
-      businessId: account.businessId,
-    }
-  } catch {
-    // Stored unencrypted (legacy) — return as-is
-    return {
-      id: account.id,
-      accountSid: account.accountSid,
-      authToken: account.authToken,
-      whatsappNumber: account.whatsappNumber,
-      messagingServiceSid: account.messagingServiceSid,
-      businessName: account.businessName,
-      businessId: account.businessId,
-    }
-  }
+  return null
 }
 
 export interface SendResult {

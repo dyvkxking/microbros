@@ -23,9 +23,9 @@ model Business {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  users          User[]
-  twilioAccounts TwilioAccount[]
-  customers      Customer[]
+  users            User[]
+  whatsAppAccounts WhatsAppAccount[]
+  customers        Customer[]
   conversations  Conversation[]
   orders         Order[]
   products       Product[]
@@ -49,10 +49,13 @@ model User {
   accounts   Account[]
   sessions   Session[]
 
+  passwordVersion  Int     @default(0)
   mfaEnabled       Boolean @default(false)
   mfaSecret        String?
+  // Repurposed as temporary storage for password reset tokens (as JSON: {type, token, expiresAt})
   mfaRecoveryCodes String?
-  passwordVersion  Int     @default(0)
+  // Blocklist of revoked JWT session IDs (JTIs)
+  revokedSessions  String?
 }
 
 model Account {
@@ -93,20 +96,22 @@ model VerificationToken {
 // TWILIO WHATSAPP
 // ============================================
 
-model TwilioAccount {
-  id                  String         @id @default(cuid())
-  accountSid          String         @unique
-  authToken           String
-  whatsappNumber      String
-  messagingServiceSid String?
-  businessName        String?
-  webhookVerifyToken  String         @default(cuid())
-  isActive            Boolean        @default(true)
-  businessId          String
-  business            Business       @relation(fields: [businessId], references: [id])
-  createdAt           DateTime       @default(now())
-  updatedAt           DateTime       @updatedAt
-  conversations      Conversation[]
+model WhatsAppAccount {
+  id                    String         @id @default(cuid())
+  phoneNumberId         String         @unique
+  wabaId                String
+  accessToken           String
+  appId                 String
+  appSecret             String
+  displayPhoneNumber    String
+  businessName          String?
+  webhookVerifyToken    String         @default(cuid())
+  isActive              Boolean        @default(true)
+  businessId            String
+  business              Business       @relation(fields: [businessId], references: [id])
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  conversations        Conversation[]
 }
 
 // ============================================
@@ -134,8 +139,8 @@ model Customer {
 
 model Conversation {
   id            String          @id @default(cuid())
-  twilioAccountId   String
-  twilioAccount     TwilioAccount @relation(fields: [twilioAccountId], references: [id])
+  whatsAppAccountId   String
+  whatsAppAccount     WhatsAppAccount @relation(fields: [whatsAppAccountId], references: [id])
   customerId    String
   customer      Customer        @relation(fields: [customerId], references: [id])
   businessId    String
@@ -169,6 +174,7 @@ model Message {
   repliedBy        String?
   createdAt        DateTime     @default(now())
 
+  @@unique([conversationId, waMsgId])
   @@index([conversationId, direction])
   @@index([createdAt])
   @@index([direction])
@@ -236,7 +242,7 @@ model Flow {
   business    Business        @relation(fields: [businessId], references: [id])
   executions  FlowExecution[]
   createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  updatedAt   DateTime       @updatedAt
 }
 
 model FlowExecution {
@@ -307,8 +313,10 @@ model AIAutoReplyConfig {
   tone             String   @default("friendly")
   sopContext       String?
   fineTunedModelId String?
+  offHoursMessage  String?
   fallbackReply    String?
   workingHours     Json?
+  dailyRecapTime   String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 }

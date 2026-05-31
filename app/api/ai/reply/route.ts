@@ -5,10 +5,10 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 import { generateWithCircuitBreaker } from "@/lib/gemini"
-import { sendWhatsAppMessage, getDecryptedTwilioAccount } from "@/lib/twilio"
+import { sendWhatsAppMessage, getDecryptedWhatsAppAccount } from "@/lib/whatsapp"
 import type { Prisma } from "@prisma/client"
 import { logger } from "@/lib/logger"
 import { can } from "@/lib/rbac"
@@ -67,7 +67,7 @@ async function getBusinessContext(businessId: string) {
 
 export async function POST(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "reply-post")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 50, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 50, 60000)
   if (!success) {
     return NextResponse.json(
       { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
@@ -87,7 +87,7 @@ export async function POST(req: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
-    const userRole = (session as any)?.user?.role || ""
+    const userRole = session.role
     if (!can(userRole, "ai:write")) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Message not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
-    const userBusinessId = (session as any)?.user?.businessId
+    const userBusinessId = session.businessId
     if (!userBusinessId) return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     if (message.conversation.businessId !== userBusinessId) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Get WhatsApp account with decrypted access token
-    const waAccount = await getDecryptedTwilioAccount({ businessId: message.conversation.businessId })
+    const waAccount = await getDecryptedWhatsAppAccount({ businessId: message.conversation.businessId })
     if (!waAccount) {
       return NextResponse.json({ error: "Twilio account not found", code: "NOT_FOUND" }, { status: 404 })
     }
@@ -135,10 +135,40 @@ export async function POST(req: NextRequest) {
 
     if (config.workingHours) {
       const hours = config.workingHours as { start: string; end: string; timezone?: string }
+      const tz = hours.timezone || "Asia/Jakarta"
       const now = new Date()
-      const hour = now.getHours()
+      // Format time in the configured timezone
+      const formatter = new Intl.DateTimeFormat("en-US", {
+        hour: "2-digit",
+        hour12: false,
+        timeZone: tz,
+      })
+      const hourStr = formatter.format(now)
+      const hour = parseInt(hourStr) || 0
       const [start, end] = [hours.start, hours.end].map((t) => parseInt(t.split(":")[0]) || 0)
       if (hour < start || hour > end) {
+        // Send off-hours auto-reply if configured
+        if (config.offHoursMessage && message.fromNumber) {
+          const offHoursReply = config.offHoursMessage
+          await sendWhatsAppMessage(message.fromNumber, offHoursReply, waAccount).catch((err) =>
+            logger.error("Off-hours auto-reply failed", { error: err instanceof Error ? err.message : String(err) })
+          )
+          await prisma.message.create({
+            data: {
+              conversationId: message.conversationId,
+              direction: "OUTBOUND",
+              content: offHoursReply,
+              status: "sent",
+              fromNumber: waAccount.displayPhoneNumber,
+              toNumber: message.fromNumber,
+            },
+          })
+          await prisma.message.update({
+            where: { id: messageId },
+            data: { aiReplyUsed: true },
+          })
+          return NextResponse.json({ success: true, reply: offHoursReply, offHoursReply: true })
+        }
         return NextResponse.json({ outsideWorkingHours: true })
       }
     }
@@ -175,24 +205,29 @@ export async function POST(req: NextRequest) {
 
     const sent = await sendWhatsAppMessage(message.fromNumber, aiReply, waAccount)
 
-    await prisma.message.create({
-      data: {
-        conversationId: message.conversationId,
-        direction: "OUTBOUND",
-        content: aiReply,
-        waMsgId: sent.waMsgId,
-        status: "sent",
-        aiReplyUsed: false,
-        repliedBy: null,
-      },
-    })
-
-    await prisma.message.update({
-      where: { id: messageId },
-      data: { aiReplyUsed: true },
-    })
-
-    return NextResponse.json({ success: true, reply: aiReply })
+    // Only log the outbound message if send actually succeeded
+    if (sent.success) {
+      await prisma.message.create({
+        data: {
+          conversationId: message.conversationId,
+          direction: "OUTBOUND",
+          content: aiReply,
+          waMsgId: sent.waMsgId,
+          status: "sent",
+          fromNumber: waAccount.displayPhoneNumber,
+          toNumber: message.fromNumber,
+        },
+      })
+      await prisma.message.update({
+        where: { id: messageId },
+        data: { aiReplyUsed: true },
+      })
+      return NextResponse.json({ success: true, reply: aiReply })
+    } else {
+      // Send failed — log the failure but don't mark as replied
+      logger.error("Auto-reply send failed", { error: sent.error, messageId })
+      return NextResponse.json({ error: "Failed to send reply", code: "SEND_FAILED" }, { status: 500 })
+    }
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error))
     logger.error("Auto-reply error", { error: err.message })
@@ -202,7 +237,7 @@ export async function POST(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "reply-get")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 10, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 10, 60000)
   if (!success) {
     return NextResponse.json(
       { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
@@ -222,12 +257,12 @@ export async function GET(req: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
-    const userRole = (session as any)?.user?.role || ""
+    const userRole = session.role
     if (!can(userRole, "ai:write")) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
-    const businessId = (session as any)?.user?.businessId || ""
+    const businessId = session.businessId
 
     const pendingMessages = await prisma.message.findMany({
       where: {
@@ -241,22 +276,38 @@ export async function GET(req: NextRequest) {
       take: 10,
     })
 
-    const results = []
-    for (const msg of pendingMessages) {
-      fetch(
-        `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/api/ai/reply`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messageId: msg.id }),
-        }
-      ).catch((err) =>
-        logger.error("Auto-reply trigger failed", { error: err instanceof Error ? err.message : String(err) })
+    const results: Array<{ messageId: string; success: boolean }> = []
+
+    // Process messages with concurrency limit of 3
+    const CONCURRENCY = 3
+    for (let i = 0; i < pendingMessages.length; i += CONCURRENCY) {
+      const batch = pendingMessages.slice(i, i + CONCURRENCY)
+      const batchResults = await Promise.all(
+        batch.map(async (msg) => {
+          try {
+            const res = await fetch(
+              `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/api/ai/reply`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ messageId: msg.id }),
+              }
+            )
+            return { messageId: msg.id, success: res.ok }
+          } catch (err) {
+            logger.error("Auto-reply trigger failed", { error: err instanceof Error ? err.message : String(err) })
+            return { messageId: msg.id, success: false }
+          }
+        })
       )
-      results.push(msg.id)
+      results.push(...batchResults)
     }
 
-    return NextResponse.json({ processed: results.length, messageIds: results })
+    return NextResponse.json({
+      processed: results.filter((r) => r.success).length,
+      failed: results.filter((r) => !r.success).length,
+      results,
+    })
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error))
     logger.error("Auto-reply GET error", { error: err.message })

@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server"
 import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { generateTOTPSecret, generateRecoveryCodes, hashRecoveryCode, encryptMFASecret } from "@/lib/mfa"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 
 export async function POST(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "mfa-setup")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 10, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 10, 60000)
   const headers = {
     "X-RateLimit-Limit": "10",
     "X-RateLimit-Remaining": String(remaining),
@@ -24,11 +24,11 @@ export async function POST(req: NextRequest) {
 
   try {
     const session = await getSession()
-    if (!(session as any).id) {
+    if (!session?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const userId = (session as any).id
+    const userId = session.id
 
     // Generate TOTP secret
     const rawSecret = generateTOTPSecret()
@@ -49,8 +49,8 @@ export async function POST(req: NextRequest) {
     })
 
     // Build otpauth URI for QR code
-    const userEmail = (session as any)?.user.email || ""
-    const otpauthUri = `otpauth://totp/Balas.ai:${encodeURIComponent(userEmail)}?secret=${rawSecret}&issuer=Balas.ai`
+    const userEmail = session.email || ""
+    const otpauthUri = `otpauth://totp/BalasBro.ai:${encodeURIComponent(userEmail)}?secret=${rawSecret}&issuer=BalasBro.ai`
 
     return NextResponse.json({
       secret: rawSecret,

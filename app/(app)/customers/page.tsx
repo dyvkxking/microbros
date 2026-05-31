@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import Link from "next/link"
 import useSWR from "swr"
 import {
@@ -10,10 +10,9 @@ import {
   MessageSquare,
   Loader2,
   MoreHorizontal,
-  Mail,
   Clock,
 } from "lucide-react"
-import { Avatar, StatusBadge, Card } from "@/components/design-system"
+import { Avatar } from "@/components/design-system"
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
@@ -67,31 +66,36 @@ export default function CustomersPage() {
 
   const customers = data?.customers || []
 
-  const filtered = customers.filter((c) => {
-    const searchMatch =
-      (c.name || c.phone).toLowerCase().includes(search.toLowerCase()) ||
-      c.phone.includes(search)
-    const hasActivity = c._count.conversations > 0 || c._count.orders > 0
-    const tabMatch =
-      activeTab === "all" ||
-      (activeTab === "active" && hasActivity) ||
-      (activeTab === "inactive" && !hasActivity)
-    return searchMatch && tabMatch
-  })
+  // Memoize filtered customers to avoid re-filtering on every render
+  const filtered = useMemo(() => {
+    return customers.filter((c) => {
+      const searchMatch =
+        (c.name || c.phone).toLowerCase().includes(search.toLowerCase()) ||
+        c.phone.includes(search)
+      const hasActivity = c._count.conversations > 0 || c._count.orders > 0
+      const tabMatch =
+        activeTab === "all" ||
+        (activeTab === "active" && hasActivity) ||
+        (activeTab === "inactive" && !hasActivity)
+      return searchMatch && tabMatch
+    })
+  }, [customers, search, activeTab])
 
-  const activeCount = customers.filter(
-    (c) => c._count.conversations > 0 || c._count.orders > 0
-  ).length
+  const activeCount = useMemo(() => {
+    return customers.filter(
+      (c) => c._count.conversations > 0 || c._count.orders > 0
+    ).length
+  }, [customers])
 
   return (
     <div className="min-h-screen bg-[#fafaf8]">
       {/* Header */}
-      <div className="bg-white border-b border-[#e5e2dd] px-6 py-4">
+      <div className="bg-white border-b border-[#e5e2dd] px-6 py-4 max-w-7xl mx-auto">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h1
               className="text-2xl font-semibold text-[#111111]"
-              style={{ fontFamily: "'Instrument Serif', serif" }}
+              style={{ fontFamily: "var(--font-outfit)" }}
             >
               Pelanggan
             </h1>
@@ -99,10 +103,13 @@ export default function CustomersPage() {
               {data?.total || 0} pelanggan • {activeCount} aktif
             </p>
           </div>
-          <button className="flex items-center gap-2 px-4 py-2.5 bg-[#3a7a55] hover:bg-[#1a5e3a] text-white text-sm font-semibold rounded-xl transition-colors shadow-sm">
+          <Link
+            href="/add-customer"
+            className="flex items-center gap-2 px-4 py-2.5 bg-[#3a7a55] hover:bg-[#1a5e3a] text-white text-sm font-semibold rounded-xl transition-colors shadow-sm"
+          >
             <Plus size={16} />
             Tambah Pelanggan
-          </button>
+          </Link>
         </div>
 
         {/* Tabs */}
@@ -124,7 +131,7 @@ export default function CustomersPage() {
       </div>
 
       {/* Search */}
-      <div className="px-6 py-3 bg-white border-b border-[#e5e2dd]">
+      <div className="px-6 py-3 bg-white border-b border-[#e5e2dd] max-w-7xl mx-auto">
         <div className="relative max-w-sm">
           <Search
             size={14}
@@ -141,7 +148,7 @@ export default function CustomersPage() {
       </div>
 
       {/* Table */}
-      <div className="px-6 py-4">
+      <div className="px-6 py-4 max-w-7xl mx-auto">
         <div className="bg-white rounded-2xl border border-[#e5e2dd] overflow-hidden">
           {isLoading ? (
             <div className="flex items-center justify-center h-48">

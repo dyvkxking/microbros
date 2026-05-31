@@ -4,16 +4,20 @@ import { prisma } from "@/lib/prisma"
 import { z } from "zod"
 import { can } from "@/lib/rbac"
 
-const inviteSchema = z.object({ email: z.string().email(), name: z.string(), role: z.string().default("staff") })
+const inviteSchema = z.object({
+  email: z.string().email(),
+  name: z.string(),
+  role: z.enum(["owner", "admin", "agent", "staff"]).default("staff"),
+})
 
 export async function GET(req: NextRequest) {
   const session = await getSession()
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const userRole = (session as any)?.user?.role || ""
+  const userRole = session.role
   if (!can(userRole, "team:read")) {
     return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
   }
-  const businessId = (session as any)?.user?.businessId || ""
+  const businessId = session.businessId
   const users = await prisma.user.findMany({ where: { businessId }, select: { id: true, email: true, name: true, role: true, createdAt: true } })
   return NextResponse.json({ users })
 }
@@ -21,8 +25,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const session = await getSession()
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  const businessId = (session as any)?.user?.businessId || ""
-  const userRole = (session as any)?.user?.role || ""
+  const businessId = session.businessId
+  const userRole = session.role
 
   // Role enforcement: only owner/admin can invite team members
   if (userRole !== "owner" && userRole !== "admin") {

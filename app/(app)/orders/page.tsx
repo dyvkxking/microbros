@@ -1,7 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import useSWR from "swr"
 import {
   Search,
@@ -14,7 +15,7 @@ import {
   Filter,
   ChevronDown,
 } from "lucide-react"
-import { StatusBadge, SearchBar, Card } from "@/components/design-system"
+import { StatusBadge } from "@/components/design-system"
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
@@ -68,6 +69,7 @@ const tabs = [
 ]
 
 export default function OrdersPage() {
+  const router = useRouter()
   const [activeTab, setActiveTab] = useState("all")
   const [search, setSearch] = useState("")
   const [showAddModal, setShowAddModal] = useState(false)
@@ -75,34 +77,40 @@ export default function OrdersPage() {
   const { data, isLoading } = useSWR<OrdersResponse>("/api/orders", fetcher)
   const orders = data?.orders || []
 
-  const filtered = orders.filter((o) => {
-    const searchMatch =
-      (o.customer.name?.toLowerCase().includes(search.toLowerCase()) || false) ||
-      o.id.toLowerCase().includes(search.toLowerCase()) ||
-      o.customer.phone.includes(search)
-    const tabMatch =
-      activeTab === "all" ||
-      (activeTab === "delivered" &&
-        (o.paymentStatus === "recorded" || o.paymentStatus === "confirmed")) ||
-      o.paymentStatus === activeTab
-    return searchMatch && tabMatch
-  })
+  // Memoize filtered orders to avoid re-filtering on every render
+  const filtered = useMemo(() => {
+    return orders.filter((o) => {
+      const searchMatch =
+        (o.customer.name?.toLowerCase().includes(search.toLowerCase()) || false) ||
+        o.id.toLowerCase().includes(search.toLowerCase()) ||
+        o.customer.phone.includes(search)
+      const tabMatch =
+        activeTab === "all" ||
+        (activeTab === "delivered" &&
+          (o.paymentStatus === "recorded" || o.paymentStatus === "confirmed")) ||
+        o.paymentStatus === activeTab
+      return searchMatch && tabMatch
+    })
+  }, [orders, search, activeTab])
 
-  const totalCount = orders.length
-  const pendingCount = orders.filter((o) => o.paymentStatus === "pending").length
-  const deliveredCount = orders.filter(
-    (o) => o.paymentStatus === "recorded" || o.paymentStatus === "confirmed"
-  ).length
+  // Memoize counts to avoid recalculating on every render
+  const { totalCount, pendingCount, deliveredCount } = useMemo(() => ({
+    totalCount: orders.length,
+    pendingCount: orders.filter((o) => o.paymentStatus === "pending").length,
+    deliveredCount: orders.filter(
+      (o) => o.paymentStatus === "recorded" || o.paymentStatus === "confirmed"
+    ).length,
+  }), [orders])
 
   return (
     <div className="min-h-screen bg-[#fafaf8]">
       {/* Header */}
-      <div className="bg-white border-b border-[#e5e2dd] px-6 py-4">
+      <div className="bg-white border-b border-[#e5e2dd] px-6 py-4 max-w-7xl mx-auto">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h1
               className="text-2xl font-semibold text-[#111111]"
-              style={{ fontFamily: "'Instrument Serif', serif" }}
+              style={{ fontFamily: "var(--font-outfit)" }}
             >
               Pesanan
             </h1>
@@ -111,7 +119,7 @@ export default function OrdersPage() {
             </p>
           </div>
           <button
-            onClick={() => setShowAddModal(true)}
+            onClick={() => router.push("/add-order")}
             className="flex items-center gap-2 px-4 py-2.5 bg-[#3a7a55] hover:bg-[#1a5e3a] text-white text-sm font-semibold rounded-xl transition-colors shadow-sm"
           >
             <Plus size={16} />
@@ -159,7 +167,7 @@ export default function OrdersPage() {
       </div>
 
       {/* Search + Filters */}
-      <div className="px-6 py-3 bg-white border-b border-[#e5e2dd] flex items-center gap-3">
+      <div className="px-6 py-3 bg-white border-b border-[#e5e2dd] flex items-center gap-3 max-w-7xl mx-auto">
         <div className="flex-1 max-w-sm">
           <div className="relative">
             <Search
@@ -183,7 +191,7 @@ export default function OrdersPage() {
       </div>
 
       {/* Table */}
-      <div className="px-6 py-4">
+      <div className="px-6 py-4 max-w-7xl mx-auto">
         <div className="bg-white rounded-2xl border border-[#e5e2dd] overflow-hidden">
           {isLoading ? (
             <div className="flex items-center justify-center h-48">
@@ -305,7 +313,7 @@ export default function OrdersPage() {
             <div className="flex items-center justify-between px-6 py-4 border-b border-[#e5e2dd]">
               <h2
                 className="text-lg font-semibold text-[#111111]"
-                style={{ fontFamily: "'Instrument Serif', serif" }}
+                style={{ fontFamily: "var(--font-outfit)" }}
               >
                 Tambah Pesanan
               </h2>

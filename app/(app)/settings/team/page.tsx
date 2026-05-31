@@ -98,13 +98,13 @@ export default function TeamPage() {
 
   return (
     <div className="min-h-screen bg-[#fafaf8] p-6">
-      <div className="max-w-3xl">
+      <div className="max-w-3xl mx-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1
               className="text-2xl font-semibold text-[#111111]"
-              style={{ fontFamily: "'Instrument Serif', serif" }}
+              style={{ fontFamily: "var(--font-outfit)" }}
             >
               Tim
             </h1>
@@ -236,7 +236,7 @@ export default function TeamPage() {
                 </div>
                 <h2
                   className="text-lg font-semibold text-[#111111]"
-                  style={{ fontFamily: "'Instrument Serif', serif" }}
+                  style={{ fontFamily: "var(--font-outfit)" }}
                 >
                   Undang Anggota
                 </h2>
