@@ -105,3 +105,64 @@ export async function getSession() {
     user: dbUser,
   } as any
 }
+
+// ===== SIGN OUT =====
+
+export async function signOut() {
+  const cookieStore = await cookies()
+  const allCookies = cookieStore.getAll()
+
+  // Clear all Supabase auth cookies
+  for (const cookie of allCookies) {
+    if (cookie.name.includes("auth-token") || cookie.name.includes("sb-")) {
+      cookieStore.delete(cookie.name)
+    }
+  }
+}
+
+// ===== SIGN IN =====
+
+export async function signIn(
+  email: string,
+  password: string
+): Promise<{ data: any; error: { message: string } | null }> {
+  const supabase = await createSupabaseServerClient()
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  })
+
+  if (error) {
+    return { data: null, error: { message: error.message } }
+  }
+
+  return { data, error: null }
+}
+
+// ===== SIGN UP =====
+
+export async function signUp(
+  email: string,
+  password: string,
+  options?: { name?: string; businessId?: string }
+): Promise<{ data: any; error: { message: string } | null }> {
+  const supabase = await createSupabaseServerClient()
+
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        name: options?.name ?? null,
+        businessId: options?.businessId ?? null,
+      },
+    },
+  })
+
+  if (error) {
+    return { data: null, error: { message: error.message } }
+  }
+
+  return { data, error: null }
+}

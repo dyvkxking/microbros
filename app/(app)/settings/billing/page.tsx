@@ -39,8 +39,8 @@ export default function BillingPage() {
   const [selectedPlan, setSelectedPlan] = useState("Pro")
 
   return (
-    <div className="p-6 max-w-4xl">
-      <h1 className="text-2xl font-semibold text-on-surface mb-6" style={{ fontFamily: "Instrument Serif, serif" }}>
+    <div className="p-6 max-w-4xl mx-auto">
+      <h1 className="text-2xl font-semibold text-on-surface mb-6" style={{ fontFamily: "var(--font-outfit)" }}>
         Billing & Plans
       </h1>
 
@@ -49,7 +49,7 @@ export default function BillingPage() {
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm text-muted-foreground">Current Plan</p>
-            <p className="text-2xl font-semibold text-on-surface" style={{ fontFamily: "Instrument Serif, serif" }}>Pro</p>
+            <p className="text-2xl font-semibold text-on-surface" style={{ fontFamily: "var(--font-outfit)" }}>Pro</p>
             <p className="text-xs text-on-surface-variant mt-1">Rp 299.000/month • Next billing 26 Jun 2026</p>
           </div>
           <button className="px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-accent transition-colors">

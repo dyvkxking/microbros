@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Eye, EyeOff, Loader2, ArrowRight, Check } from "lucide-react"
+import { NavBar } from "@/components/landing/nav-bar"
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -33,6 +34,7 @@ export default function RegisterPage() {
     setLoading(true)
 
     try {
+      // Register via API (creates Business in DB)
       const registerRes = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -46,7 +48,28 @@ export default function RegisterPage() {
         return
       }
 
-      router.push("/login?registered=true")
+      // Sign in using browser client (sets auth cookies properly)
+      const { createSupabaseBrowserClient } = await import("@/lib/supabase-browser")
+      const supabase = createSupabaseBrowserClient()
+
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
+
+      if (signInError) {
+        // If API already signed in above, session should exist. Try refreshing.
+        const { data: refreshData } = await supabase.auth.getSession()
+        if (!refreshData.session) {
+          setError("Registrasi berhasil tapi gagal masuk. Silakan login manual.")
+          setLoading(false)
+          return
+        }
+      }
+
+      // Small delay so cookies finish writing before navigation
+      await new Promise((r) => setTimeout(r, 500))
+      window.location.href = "/dashboard"
     } catch {
       setError("Terjadi kesalahan. Coba lagi.")
       setLoading(false)
@@ -61,7 +84,9 @@ export default function RegisterPage() {
   ]
 
   return (
-    <div className="min-h-screen bg-[#fafaf8] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#fafaf8]">
+      <NavBar />
+      <div className="flex items-center justify-center p-4 pt-24">
       <div className="w-full max-w-sm">
         {/* Logo */}
         <div className="text-center mb-8">
@@ -77,14 +102,8 @@ export default function RegisterPage() {
                 />
               </svg>
             </div>
-            <span
-              className="text-2xl font-semibold text-[#111111]"
-              style={{ fontFamily: "'Instrument Serif', serif" }}
-            >
-              BalasBro.ai
-            </span>
           </div>
-          <p className="text-sm text-[#8a8580]">Buat workspace baru untuk bisnis Anda</p>
+          <p className="text-sm text-[#8a8580] text-center">Buat workspace baru untuk bisnis Anda</p>
         </div>
 
         {/* Benefits strip */}
@@ -225,6 +244,7 @@ export default function RegisterPage() {
           <span className="text-[#3a7a55]">Syarat Layanan</span> dan{" "}
           <span className="text-[#3a7a55]">Kebijakan Privasi</span>
         </p>
+      </div>
       </div>
     </div>
   )

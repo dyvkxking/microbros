@@ -4,11 +4,78 @@ import { prisma } from "@/lib/prisma"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 
-function trend(current: number, previous: number): string {
-  if (previous === 0) return current > 0 ? "↑ baru" : "—"
+function getTrend(current: number, previous: number): { trend: string; positive: boolean } {
+  if (previous === 0) return { trend: current > 0 ? "↑ baru" : "—", positive: true }
   const pct = Math.round(((current - previous) / previous) * 100)
-  if (pct >= 0) return `↑ ${pct}% dari kemarin`
-  return `↓ ${Math.abs(pct)}% dari kemarin`
+  if (pct === 0) return { trend: "0%", positive: true }
+  const arrow = pct > 0 ? "↑" : "↓"
+  return { trend: `${arrow} ${Math.abs(pct)}%`, positive: pct > 0 }
+}
+
+function getPeriodRange(days: number) {
+  const now = new Date()
+  const currentStart = new Date(now)
+  currentStart.setDate(currentStart.getDate() - days)
+  currentStart.setHours(0, 0, 0, 0)
+
+  const previousStart = new Date(currentStart)
+  previousStart.setDate(previousStart.getDate() - days)
+
+  return { currentStart, previousStart }
+}
+
+async function generateAIInsight(params: {
+  totalOrders: number
+  totalRevenue: number
+  openConversations: number
+  aiDeflectionRate: number
+  orderTrend: string
+  revenueTrend: string
+  pendingCount: number
+}): Promise<string> {
+  const { totalOrders, totalRevenue, openConversations, aiDeflectionRate, orderTrend, revenueTrend, pendingCount } = params
+
+  const insights: string[] = []
+
+  // Order performance
+  if (totalOrders > 0) {
+    insights.push(`${totalOrders} pesanan masuk minggu ini${orderTrend !== "0%" ? ` (${orderTrend})` : ""}`)
+  } else {
+    insights.push("Belum ada pesanan minggu ini")
+  }
+
+  // Revenue
+  if (totalRevenue > 0) {
+    const formatted = new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0,
+    }).format(totalRevenue)
+    insights.push(`Revenue ${formatted}${revenueTrend !== "0%" ? ` (${revenueTrend})` : ""}`)
+  }
+
+  // Open conversations
+  if (openConversations > 0) {
+    insights.push(`${openConversations} percakapan aktif`)
+  }
+
+  // Pending
+  if (pendingCount > 0) {
+    insights.push(`${pendingCount} menunggu respons`)
+  }
+
+  // AI deflection
+  if (aiDeflectionRate > 70) {
+    insights.push(`AI menangani ${aiDeflectionRate}% pesan secara otomatis`)
+  } else if (aiDeflectionRate > 0) {
+    insights.push(`${aiDeflectionRate}% pesan ditangani AI`)
+  }
+
+  if (insights.length === 0) {
+    return "Mulai terima pesan WhatsApp untuk melihat insights AI."
+  }
+
+  return insights.join(" • ") + "."
 }
 
 export async function GET(req: NextRequest) {
@@ -36,132 +103,98 @@ export async function GET(req: NextRequest) {
 
     const businessId = (session as any)?.user?.businessId || ""
 
-    const now = new Date()
-    const fiveMinAgo = new Date(now.getTime() - 5 * 60 * 1000)
-    const yesterdayStart = new Date(now)
-    yesterdayStart.setDate(yesterdayStart.getDate() - 1)
-    yesterdayStart.setHours(0, 0, 0, 0)
-    const yesterdayEnd = new Date(yesterdayStart)
-    yesterdayEnd.setHours(23, 59, 59, 999)
+    // Period ranges: last 7 days vs previous 7 days
+    const { currentStart: curr7Start, previousStart: prev7Start } = getPeriodRange(7)
 
-    // Total orders (all time)
-    const totalOrdersAgg = await prisma.order.aggregate({
-      where: { businessId, deletedAt: null },
-      _count: true,
-    })
-    const totalOrders = totalOrdersAgg._count
+    // Current period metrics
+    const [
+      totalOrdersCurrent,
+      revenueCurrentAgg,
+      openConversationsAgg,
+      pendingConversationsAgg,
+      messageAgg,
+      aiReplyAgg,
+    ] = await Promise.all([
+      // Orders this week
+      prisma.order.aggregate({
+        where: { businessId, createdAt: { gte: curr7Start } },
+        _count: true,
+      }),
+      // Revenue this week (INCOME orders)
+      prisma.order.aggregate({
+        where: { businessId, type: "INCOME", createdAt: { gte: curr7Start } },
+        _sum: { amount: true },
+      }),
+      // Open conversations
+      prisma.conversation.aggregate({
+        where: { businessId, status: "open", deletedAt: null },
+        _count: true,
+      }),
+      // Pending conversations
+      prisma.conversation.aggregate({
+        where: { businessId, status: "pending", deletedAt: null },
+        _count: true,
+      }),
+      // All messages
+      prisma.message.aggregate({
+        where: { conversation: { businessId } },
+        _count: true,
+      }),
+      // AI replies
+      prisma.message.aggregate({
+        where: { conversation: { businessId }, aiReplyUsed: true },
+        _count: true,
+      }),
+    ])
 
-    // Orders yesterday (for trend)
-    const yesterdayOrdersAgg = await prisma.order.aggregate({
-      where: {
-        businessId,
-        deletedAt: null,
-        createdAt: { gte: yesterdayStart, lte: yesterdayEnd },
-      },
-      _count: true,
-    })
-    const totalOrdersTrend = trend(totalOrders, yesterdayOrdersAgg._count)
+    // Previous period metrics (for trend comparison)
+    const [totalOrdersPrev, revenuePrevAgg] = await Promise.all([
+      prisma.order.aggregate({
+        where: { businessId, createdAt: { gte: prev7Start, lt: curr7Start } },
+        _count: true,
+      }),
+      prisma.order.aggregate({
+        where: { businessId, type: "INCOME", createdAt: { gte: prev7Start, lt: curr7Start } },
+        _sum: { amount: true },
+      }),
+    ])
 
-    // Total revenue (sum of INCOME orders)
-    const revenueAgg = await prisma.order.aggregate({
-      where: { businessId, deletedAt: null, type: "INCOME" },
-      _sum: { amount: true },
-    })
-    const totalRevenue = revenueAgg._sum.amount ? Number(revenueAgg._sum.amount) : 0
-
-    // Revenue yesterday (for trend)
-    const yesterdayRevenueAgg = await prisma.order.aggregate({
-      where: {
-        businessId,
-        deletedAt: null,
-        type: "INCOME",
-        createdAt: { gte: yesterdayStart, lte: yesterdayEnd },
-      },
-      _sum: { amount: true },
-    })
-    const yesterdayRevenue = yesterdayRevenueAgg._sum.amount ? Number(yesterdayRevenueAgg._sum.amount) : 0
-    const revenueTrend = trend(totalRevenue, yesterdayRevenue)
-
-    // Open conversations
-    const openConversationsAgg = await prisma.conversation.aggregate({
-      where: { businessId, deletedAt: null, status: "open" },
-      _count: true,
-    })
+    const totalOrders = totalOrdersCurrent._count
+    const totalRevenue = revenueCurrentAgg._sum.amount ? Number(revenueCurrentAgg._sum.amount) : 0
     const openConversations = openConversationsAgg._count
+    const pendingCount = pendingConversationsAgg._count
 
-    // Open conversations yesterday
-    const yesterdayOpenAgg = await prisma.conversation.aggregate({
-      where: {
-        businessId,
-        deletedAt: null,
-        status: "open",
-        createdAt: { lte: yesterdayEnd },
-      },
-      _count: true,
-    })
-    const conversationsTrend = trend(openConversations, yesterdayOpenAgg._count)
+    const totalMessages = messageAgg._count
+    const aiReplies = aiReplyAgg._count
+    const aiDeflectionRate = totalMessages > 0 ? Math.round((aiReplies / totalMessages) * 100) : 0
 
-    // Waiting count: open conversations where lastMessageAt > 5 min ago (no reply yet)
-    const waitingConversationsAgg = await prisma.conversation.aggregate({
-      where: {
-        businessId,
-        deletedAt: null,
-        status: "open",
-        lastMessageAt: { lt: fiveMinAgo },
-      },
-      _count: true,
-    })
-    const waitingCount = waitingConversationsAgg._count
+    // Trends (compare current 7 days vs previous 7 days)
+    const ordersTrendData = getTrend(totalOrders, totalOrdersPrev._count)
+    const revenueTrendData = getTrend(totalRevenue, revenuePrevAgg._sum.amount ? Number(revenuePrevAgg._sum.amount) : 0)
 
-    // AI resolution rate: messages where aiReplyUsed = true / total messages
-    const messageStats = await prisma.message.aggregate({
-      where: { conversation: { businessId, deletedAt: null } },
-      _count: true,
-    })
-    const aiReplyStats = await prisma.message.aggregate({
-      where: { conversation: { businessId, deletedAt: null }, aiReplyUsed: true },
-      _count: true,
-    })
-    const aiResolutionRate = messageStats._count > 0
-      ? Math.round((aiReplyStats._count / messageStats._count) * 100)
-      : 0
-
-    // Yesterday's AI rate for trend
-    const yesterdayMsgStats = await prisma.message.aggregate({
-      where: {
-        conversation: { businessId, deletedAt: null },
-        createdAt: { gte: yesterdayStart, lte: yesterdayEnd },
-      },
-      _count: true,
-    })
-    const yesterdayAiReplyStats = await prisma.message.aggregate({
-      where: {
-        conversation: { businessId, deletedAt: null },
-        aiReplyUsed: true,
-        createdAt: { gte: yesterdayStart, lte: yesterdayEnd },
-      },
-      _count: true,
-    })
-    const yesterdayAiRate = yesterdayMsgStats._count > 0
-      ? Math.round((yesterdayAiReplyStats._count / yesterdayMsgStats._count) * 100)
-      : 0
-    const deflectionTrend = trend(aiResolutionRate, yesterdayAiRate)
-
-    const body = {
+    const aiInsight = await generateAIInsight({
       totalOrders,
-      totalOrdersTrend,
       totalRevenue,
-      revenueTrend,
       openConversations,
-      conversationsTrend,
-      aiDeflectionRate: String(aiResolutionRate),
-      deflectionTrend,
-      waitingCount,
-      aiResolutionRate: String(aiResolutionRate),
-      aiInsight: "Otomatisasi penjawab pesan meningkatkan respons rate hingga 91%.",
-    }
+      aiDeflectionRate,
+      orderTrend: ordersTrendData.trend,
+      revenueTrend: revenueTrendData.trend,
+      pendingCount,
+    })
 
-    return NextResponse.json(body, { headers })
+    return NextResponse.json({
+      totalOrders,
+      totalOrdersTrend: `${ordersTrendData.trend}`,
+      totalRevenue,
+      revenueTrend: `${revenueTrendData.trend}`,
+      openConversations,
+      conversationsTrend: "—",
+      aiDeflectionRate: String(aiDeflectionRate),
+      deflectionTrend: "—",
+      waitingCount: pendingCount,
+      aiInsight,
+      aiResolutionRate: String(aiDeflectionRate),
+    }, { headers })
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error))
     console.error("Metrics GET error:", err.message)

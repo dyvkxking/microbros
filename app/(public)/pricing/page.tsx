@@ -32,26 +32,10 @@ export default function PricingPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Nav */}
-      <nav className="px-6 py-4 border-b border-border bg-card">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </div>
-            <span className="text-base font-semibold text-on-surface" style={{ fontFamily: "Instrument Serif, serif" }}>BalasBro.ai</span>
-          </Link>
-          <div className="flex items-center gap-3">
-            <Link href="/login" className="text-sm text-on-surface-variant hover:text-on-surface">Sign in</Link>
-            <Link href="/register" className="px-4 py-2 bg-primary hover:bg-primary-600 text-white text-sm font-medium rounded-lg transition-colors">Get started</Link>
-          </div>
-        </div>
-      </nav>
 
       <div className="max-w-6xl mx-auto px-6 py-16">
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-semibold text-on-surface mb-4" style={{ fontFamily: "Instrument Serif, serif" }}>Simple, transparent pricing</h1>
+          <h1 className="text-4xl font-semibold text-on-surface mb-4" style={{ fontFamily: "var(--font-outfit)" }}>Simple, transparent pricing</h1>
           <p className="text-lg text-on-surface-variant">Choose the plan that fits your business. Upgrade or downgrade anytime.</p>
         </div>
 
@@ -66,7 +50,7 @@ export default function PricingPage() {
               {plan.popular && (
                 <span className="inline-block px-2 py-0.5 bg-primary text-white text-xs font-medium rounded-full mb-3">Most Popular</span>
               )}
-              <h2 className="text-xl font-semibold text-on-surface" style={{ fontFamily: "Instrument Serif, serif" }}>{plan.name}</h2>
+              <h2 className="text-xl font-semibold text-on-surface" style={{ fontFamily: "var(--font-outfit)" }}>{plan.name}</h2>
               <p className="text-3xl font-semibold text-on-surface mt-2">
                 {plan.price}
                 {plan.period && <span className="text-sm font-normal text-muted-foreground">{plan.period}</span>}

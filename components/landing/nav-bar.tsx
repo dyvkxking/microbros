@@ -45,7 +45,7 @@ export function NavBar() {
           </div>
           <span
             className="text-lg font-semibold text-on-surface"
-            style={{ fontFamily: "Instrument Serif, serif" }}
+            style={{ fontFamily: "var(--font-outfit)" }}
           >
             BalasBro.ai
           </span>

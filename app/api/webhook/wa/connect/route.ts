@@ -1,32 +1,39 @@
 import { NextRequest, NextResponse } from "next/server"
-import { verifyTwilioSignature } from "@/lib/twilio"
-
-const WEBHOOK_VERIFY_TOKEN = process.env.TWILIO_WEBHOOK_VERIFY_TOKEN || ""
+import { verifyWhatsAppChallenge } from "@/lib/whatsapp"
 
 /**
- * Twilio webhook verification endpoint.
- * Called by Twilio when you register the webhook URL in the Twilio console.
- * Verifies using X-Twilio-Signature header + Token param.
+ * WhatsApp webhook verification endpoint.
+ * Called by Meta when you register the webhook URL in the Meta Developer Console.
+ *
+ * WABA sends a GET with query params:
+ *   hub.mode     — should be "subscribe"
+ *   hub.verify_token  — must match our stored verify token
+ *   hub.challenge     — must be echoed back
  */
 export async function GET(req: NextRequest) {
-  const signature = req.headers.get("X-Twilio-Signature") || ""
-  const token = req.nextUrl.searchParams.get("Token") || ""
+  const searchParams = req.nextUrl.searchParams
+  const mode = searchParams.get("hub.mode") || ""
+  const token = searchParams.get("hub.verify_token") || ""
+  const challenge = searchParams.get("hub.challenge") || ""
 
-  if (!signature || !token) {
+  if (!mode || !token || !challenge) {
     return NextResponse.json({ error: "Missing parameters" }, { status: 400 })
   }
 
-  // Token must match our configured verify token
-  if (token !== WEBHOOK_VERIFY_TOKEN) {
-    return NextResponse.json({ error: "Invalid token" }, { status: 403 })
+  // Find the verify token for this account — use a shared system token for webhook verification
+  // The shared TWILIO_WEBHOOK_VERIFY_TOKEN is repurposed as the WhatsApp webhook verify token
+  const SYSTEM_VERIFY_TOKEN = process.env.TWILIO_WEBHOOK_VERIFY_TOKEN || ""
+
+  if (!SYSTEM_VERIFY_TOKEN) {
+    console.error("[WhatsApp] No webhook verify token configured")
+    return NextResponse.json({ error: "Server misconfigured" }, { status: 500 })
   }
 
-  // Build the URL that Twilio signed (use the request URL, stripped of the Token param)
-  const url = req.nextUrl.origin + req.nextUrl.pathname
+  const valid = verifyWhatsAppChallenge(mode, token, challenge, SYSTEM_VERIFY_TOKEN)
+  if (!valid) {
+    return NextResponse.json({ error: "Invalid verify token" }, { status: 403 })
+  }
 
-  // In Twilio, the signature is precomputed by Twilio using authToken.
-  // Since we don't have access to the stored authToken here for verification,
-  // we use a shared verify token approach for simpler webhook verification.
-  // The token param in the URL serves as the verification proof.
-  return NextResponse.json({ verified: true })
+  // Echo back the challenge as plain text (not JSON)
+  return new NextResponse(challenge, { status: 200 })
 }

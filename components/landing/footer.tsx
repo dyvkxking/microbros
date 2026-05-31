@@ -53,7 +53,7 @@ export function Footer() {
               </div>
               <span
                 className="text-lg font-semibold text-white"
-                style={{ fontFamily: "Instrument Serif, serif" }}
+                style={{ fontFamily: "var(--font-outfit)" }}
               >
                 BalasBro.ai
               </span>

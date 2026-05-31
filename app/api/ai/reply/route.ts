@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 import { generateWithCircuitBreaker } from "@/lib/gemini"
-import { sendWhatsAppMessage, getDecryptedTwilioAccount } from "@/lib/twilio"
+import { sendWhatsAppMessage, getDecryptedWhatsAppAccount } from "@/lib/whatsapp"
 import type { Prisma } from "@prisma/client"
 import { logger } from "@/lib/logger"
 import { can } from "@/lib/rbac"
@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Get WhatsApp account with decrypted access token
-    const waAccount = await getDecryptedTwilioAccount({ businessId: message.conversation.businessId })
+    const waAccount = await getDecryptedWhatsAppAccount({ businessId: message.conversation.businessId })
     if (!waAccount) {
       return NextResponse.json({ error: "Twilio account not found", code: "NOT_FOUND" }, { status: 404 })
     }

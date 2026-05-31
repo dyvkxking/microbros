@@ -14,6 +14,7 @@ import {
   Filter,
   ChevronDown,
 } from "lucide-react"
+import { StatusBadge } from "@/components/design-system"
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
@@ -102,7 +103,7 @@ export default function OrdersPage() {
   return (
     <div className="min-h-screen bg-[#fafaf8]">
       {/* Header */}
-      <div className="bg-white border-b border-[#e5e2dd] px-6 py-4">
+      <div className="bg-white border-b border-[#e5e2dd] px-6 py-4 max-w-7xl mx-auto">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h1
@@ -164,7 +165,7 @@ export default function OrdersPage() {
       </div>
 
       {/* Search + Filters */}
-      <div className="px-6 py-3 bg-white border-b border-[#e5e2dd] flex items-center gap-3">
+      <div className="px-6 py-3 bg-white border-b border-[#e5e2dd] flex items-center gap-3 max-w-7xl mx-auto">
         <div className="flex-1 max-w-sm">
           <div className="relative">
             <Search
@@ -188,7 +189,7 @@ export default function OrdersPage() {
       </div>
 
       {/* Table */}
-      <div className="px-6 py-4">
+      <div className="px-6 py-4 max-w-7xl mx-auto">
         <div className="bg-white rounded-2xl border border-[#e5e2dd] overflow-hidden">
           {isLoading ? (
             <div className="flex items-center justify-center h-48">

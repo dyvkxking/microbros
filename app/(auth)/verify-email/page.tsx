@@ -29,7 +29,7 @@ function VerifyEmailContent() {
                 <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </div>
-            <span className="text-xl font-semibold text-on-surface" style={{ fontFamily: "Instrument Serif, serif" }}>
+            <span className="text-xl font-semibold text-on-surface" style={{ fontFamily: "var(--font-outfit)" }}>
               BalasBro.ai
             </span>
           </div>
@@ -40,7 +40,7 @@ function VerifyEmailContent() {
             <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mb-4">
               <Mail size={28} className="text-primary" />
             </div>
-            <h1 className="text-lg font-semibold text-on-surface mb-2" style={{ fontFamily: "Instrument Serif, serif" }}>
+            <h1 className="text-lg font-semibold text-on-surface mb-2" style={{ fontFamily: "var(--font-outfit)" }}>
               Check your email
             </h1>
             <p className="text-sm text-on-surface-variant mb-4">

@@ -63,40 +63,49 @@ async function main() {
   })
   console.log(`✅ Staff: ${staff.email}`)
 
-  // Create or update Twilio WhatsApp account with real credentials from env
-  const realAccountSid = process.env.TWILIO_ACCOUNT_SID || ""
-  const realAuthToken = process.env.TWILIO_AUTH_TOKEN || ""
+  // Create or update WhatsApp account with real credentials from env
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID || ""
+  const wabaId = process.env.WHATSAPP_WABA_ID || ""
+  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN || ""
+  const appId = process.env.WHATSAPP_APP_ID || ""
+  const appSecret = process.env.WHATSAPP_APP_SECRET || ""
 
-  if (realAccountSid) {
-    // Delete any existing accounts for this business (handles SID change from demo → real)
-    await prisma.twilioAccount.deleteMany({ where: { businessId: business.id } })
-    const twilioAccount = await prisma.twilioAccount.create({
+  if (phoneNumberId) {
+    // Delete any existing accounts for this business (handles reconnection)
+    await prisma.whatsAppAccount.deleteMany({ where: { businessId: business.id } })
+    const waAccount = await prisma.whatsAppAccount.create({
       data: {
-        accountSid: realAccountSid,
-        authToken: realAuthToken,
-        whatsappNumber: "+6281234567890",
+        phoneNumberId,
+        wabaId,
+        accessToken,
+        appId,
+        appSecret,
+        displayPhoneNumber: "+6281234567890",
         businessName: "Toko Elektronik Jaya",
-        webhookVerifyToken: "demo-verify-token",
+        webhookVerifyToken: process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || "demo-verify-token",
         isActive: true,
         businessId: business.id,
       },
     })
-    console.log(`✅ Twilio Account: ${twilioAccount.whatsappNumber} (${realAccountSid.slice(0, 16)}...)`)
+    console.log(`✅ WhatsApp Account: ${waAccount.displayPhoneNumber} (${phoneNumberId})`)
   } else {
-    const twilioAccount = await prisma.twilioAccount.upsert({
-      where: { accountSid: "ACdemo00000000000000000000000000" },
+    const waAccount = await prisma.whatsAppAccount.upsert({
+      where: { phoneNumberId: "demo-phone-number-id" },
       update: {},
       create: {
-        accountSid: "ACdemo00000000000000000000000000",
-        authToken: "placeholder-auth-token",
-        whatsappNumber: "+6281234567890",
+        phoneNumberId: "demo-phone-number-id",
+        wabaId: "demo-waba-id",
+        accessToken: "placeholder-access-token",
+        appId: "demo-app-id",
+        appSecret: "demo-app-secret",
+        displayPhoneNumber: "+6281234567890",
         businessName: "Toko Elektronik Jaya",
         webhookVerifyToken: "demo-verify-token",
         isActive: true,
         businessId: business.id,
       },
     })
-    console.log(`✅ Twilio Account: ${twilioAccount.whatsappNumber} (demo placeholder)`)
+    console.log(`✅ WhatsApp Account: ${waAccount.displayPhoneNumber} (demo placeholder)`)
   }
 
   // Create demo customers

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Material+Icons:wght@400;600&family=Instrument+Serif:ital@0;1&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Material+Icons:wght@400;600&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -117,7 +117,7 @@
   --color-muted-foreground: #777777;
 
   /* Typography */
-  --font-sans: "Inter", system-ui, sans-serif;
+  --font-sans: var(--font-outfit), system-ui, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
 
   /* Border radius */

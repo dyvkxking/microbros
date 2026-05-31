@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { sendWhatsAppMessage, getDecryptedTwilioAccount, type DecryptedTwilioAccount } from "@/lib/twilio"
+import { sendWhatsAppMessage, getDecryptedWhatsAppAccount, type DecryptedWhatsAppAccount } from "@/lib/whatsapp"
 import { API_VERSION } from "@/lib/api-version"
 
 // QStash signature verification
@@ -54,7 +54,7 @@ async function generateRecapForBusiness(
   businessId: string,
   businessName: string,
   recipientPhone: string,
-  account: DecryptedTwilioAccount
+  account: DecryptedWhatsAppAccount
 ): Promise<void> {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -136,20 +136,20 @@ export async function POST(req: NextRequest) {
   try {
     const businesses = await prisma.business.findMany({
       include: {
-        twilioAccounts: { where: { isActive: true }, take: 1 },
+        whatsAppAccounts: { where: { isActive: true }, take: 1 },
       },
     })
 
     const results: { businessId: string; success: boolean; error?: string }[] = []
 
     for (const business of businesses) {
-      const account = business.twilioAccounts[0]
+      const account = business.whatsAppAccounts[0]
       if (!account) {
         results.push({ businessId: business.id, success: false, error: "No Twilio account" })
         continue
       }
 
-      const decrypted = await getDecryptedTwilioAccount({ id: account.id })
+      const decrypted = await getDecryptedWhatsAppAccount({ id: account.id })
       if (!decrypted) {
         results.push({ businessId: business.id, success: false, error: "Failed to decrypt auth token" })
         continue
@@ -159,7 +159,7 @@ export async function POST(req: NextRequest) {
         await generateRecapForBusiness(
           business.id,
           business.name,
-          decrypted.whatsappNumber,
+          decrypted.displayPhoneNumber,
           decrypted
         )
         results.push({ businessId: business.id, success: true })
@@ -190,27 +190,27 @@ export async function GET(req: NextRequest) {
 
   const businesses = await prisma.business.findMany({
     include: {
-      twilioAccounts: { where: { isActive: true }, take: 1 },
+      whatsAppAccounts: { where: { isActive: true }, take: 1 },
     },
   })
 
   const results: { businessId: string; name: string; success: boolean; error?: string }[] = []
 
   for (const business of businesses) {
-    const account = business.twilioAccounts[0]
+    const account = business.whatsAppAccounts[0]
     if (!account) {
       results.push({ businessId: business.id, name: business.name, success: false, error: "No Twilio account" })
       continue
     }
 
-    const decrypted = await getDecryptedTwilioAccount({ id: account.id })
+    const decrypted = await getDecryptedWhatsAppAccount({ id: account.id })
     if (!decrypted) {
       results.push({ businessId: business.id, name: business.name, success: false, error: "Failed to decrypt" })
       continue
     }
 
     try {
-      await generateRecapForBusiness(business.id, business.name, decrypted.whatsappNumber, decrypted)
+      await generateRecapForBusiness(business.id, business.name, decrypted.displayPhoneNumber, decrypted)
       results.push({ businessId: business.id, name: business.name, success: true })
     } catch (err) {
       const error = err instanceof Error ? err.message : String(err)

@@ -1,100 +1,126 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { parsePhone, verifyTwilioSignature, decryptAuthToken } from "@/lib/twilio"
-
-const SYSTEM_VERIFY_TOKEN = process.env.TWILIO_WEBHOOK_VERIFY_TOKEN || ""
+import { parsePhone, verifyWhatsAppSignature, decryptToken } from "@/lib/whatsapp"
 
 /**
- * WhatsApp inbound webhook — receives messages from customers via Twilio.
+ * WhatsApp inbound webhook — receives messages from customers via Meta Graph API.
  *
- * Twilio sends a POST with application/x-www-form-urlencoded:
- *   From, To, Body, MessageSid, AccountSid, MessagingServiceSid (optional)
+ * Meta sends a POST with JSON:
+ * {
+ *   object: "whatsapp_business_account",
+ *   entry: [{
+ *     changes: [{
+ *       value: {
+ *         messaging_product: "whatsapp",
+ *         metadata: { display_phone_number, phone_number_id },
+ *         messages: [{ id, from, text: { body }, timestamp, type }],
+ *         contacts: [{ profile: { name }, wa_id }]
+ *       }
+ *     }]
+ *   }]
+ * }
  *
  * Signature verification:
- *   X-Twilio-Signature = Base64(HMAC-SHA1(url + rawBody, authToken))
- *   We look up the account by AccountSid, decrypt its auth token, then verify.
+ *   X-Hub-Signature-256 = sha256=<HMAC-SHA256(appSecret, rawBody)>
  */
 export async function POST(req: NextRequest) {
   const rawBody = await req.text()
-  const signature = req.headers.get("X-Twilio-Signature") || ""
+  const signature = req.headers.get("x-hub-signature-256") || ""
 
-  let params: Record<string, string>
+  let payload: unknown
   try {
-    params = Object.fromEntries(new URLSearchParams(rawBody))
+    payload = JSON.parse(rawBody)
   } catch {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 })
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 })
   }
 
-  const {
-    From: fromRaw,
-    To: toRaw,
-    Body: body,
-    MessageSid: messageSid,
-    AccountSid: accountSid,
-  } = params
+  const body = payload as {
+    object?: string
+    entry?: Array<{
+      id?: string
+      changes?: Array<{
+        value?: {
+          messaging_product?: string
+          metadata?: { display_phone_number?: string; phone_number_id?: string }
+          messages?: Array<{
+            id: string
+            from: string
+            text?: { body: string }
+            timestamp: string
+            type: string
+          }>
+          contacts?: Array<{ profile?: { name?: string }; wa_id?: string }>
+        }
+      }>
+    }>
+  }
 
-  if (!messageSid) {
-    // Acknowledging a status callback or health check with no actual message — respond ok
+  // Only handle WhatsApp Business Account webhooks
+  if (body.object !== "whatsapp_business_account") {
     return NextResponse.json({ status: "ok" }, { status: 200 })
   }
 
-  if (!fromRaw || !toRaw || !accountSid) {
-    return NextResponse.json({ error: "Missing From, To, or AccountSid" }, { status: 400 })
+  const entry = body.entry?.[0]
+  const change = entry?.changes?.[0]
+  const value = change?.value
+
+  if (!value?.metadata?.phone_number_id || !value?.messages?.[0]) {
+    return NextResponse.json({ status: "ok" }, { status: 200 })
   }
 
-  // Find the Twilio account by AccountSid to get the auth token for verification
-  const twilioAccount = await prisma.twilioAccount.findUnique({
-    where: { accountSid },
+  const phoneNumberId = value.metadata.phone_number_id
+  const metaMessage = value.messages[0]
+
+  // Skip non-text messages (images, documents, etc.) for now
+  if (metaMessage.type !== "text" || !metaMessage.text?.body) {
+    return NextResponse.json({ status: "ok" }, { status: 200 })
+  }
+
+  const from = parsePhone(metaMessage.from)
+  const to = parsePhone(value.metadata.display_phone_number || "")
+  const messageId = metaMessage.id
+  const messageText = metaMessage.text.body
+  const customerName = value.contacts?.[0]?.profile?.name || null
+
+  // Find the WhatsApp account by phoneNumberId
+  const waAccount = await prisma.whatsAppAccount.findUnique({
+    where: { phoneNumberId },
     select: {
       id: true,
-      authToken: true,
+      appSecret: true,
       webhookVerifyToken: true,
       isActive: true,
       businessId: true,
     },
   })
 
-  if (!twilioAccount) {
-    console.warn("[Twilio] No account found for accountSid:", accountSid)
+  if (!waAccount) {
+    console.warn("[WhatsApp] No account found for phoneNumberId:", phoneNumberId)
     return NextResponse.json({ status: "ok" }, { status: 200 })
   }
 
-  if (!twilioAccount.isActive) {
-    console.warn("[Twilio] Account is inactive:", accountSid)
+  if (!waAccount.isActive) {
+    console.warn("[WhatsApp] Account is inactive:", phoneNumberId)
     return NextResponse.json({ status: "ok" }, { status: 200 })
   }
 
-  // Verify the webhook signature using this account's auth token
-  // Build the full URL that Twilio signed (path only, no query string for inbound webhook)
-  const url = req.nextUrl.origin + req.nextUrl.pathname
-
-  let authToken: string
+  // Verify webhook signature
+  let appSecret: string
   try {
-    authToken = decryptAuthToken(twilioAccount.authToken)
+    appSecret = decryptToken(waAccount.appSecret)
   } catch {
-    console.error("[Twilio] Failed to decrypt auth token for account:", accountSid)
+    console.error("[WhatsApp] Failed to decrypt app secret for account:", phoneNumberId)
     return NextResponse.json({ error: "Account misconfigured" }, { status: 500 })
   }
 
-  // Also check shared verify token if configured (belt-and-suspenders)
-  if (SYSTEM_VERIFY_TOKEN) {
-    if (signature !== SYSTEM_VERIFY_TOKEN) {
-      // Fall through to HMAC verification with auth token
-    }
-  }
-
-  // Primary verification: HMAC-SHA1 with the account's auth token
-  const valid = verifyTwilioSignature(url, rawBody, signature, authToken)
+  const valid = verifyWhatsAppSignature(rawBody, signature, appSecret)
   if (!valid) {
-    console.warn("[Twilio] Invalid webhook signature for account:", accountSid)
+    console.warn("[WhatsApp] Invalid webhook signature for account:", phoneNumberId)
     return NextResponse.json({ error: "Invalid signature" }, { status: 403 })
   }
 
-  const from = parsePhone(fromRaw)
-  const to = parsePhone(toRaw)
-
   try {
-    const { businessId } = twilioAccount
+    const { businessId } = waAccount
 
     // Find or create customer
     let customer = await prisma.customer.findFirst({
@@ -107,8 +133,14 @@ export async function POST(req: NextRequest) {
           phone: from,
           businessId,
           waId: from,
-          name: null,
+          name: customerName,
         },
+      })
+    } else if (customerName && !customer.name) {
+      // Update name if we got one from contacts
+      customer = await prisma.customer.update({
+        where: { id: customer.id },
+        data: { name: customerName },
       })
     }
 
@@ -123,7 +155,7 @@ export async function POST(req: NextRequest) {
         data: {
           customerId: customer.id,
           businessId,
-          twilioAccountId: twilioAccount.id,
+          whatsAppAccountId: waAccount.id,
           status: "open",
         },
       })
@@ -133,10 +165,10 @@ export async function POST(req: NextRequest) {
     const inboundMessage = await prisma.message.create({
       data: {
         conversationId: conversation.id,
-        content: body || "",
+        content: messageText,
         direction: "INBOUND",
         status: "received",
-        waMsgId: messageSid,
+        waMsgId: messageId,
         fromNumber: from,
         toNumber: to,
       },
@@ -150,13 +182,13 @@ export async function POST(req: NextRequest) {
 
     // Trigger AI classification pipeline asynchronously
     triggerAIClassification(inboundMessage.id).catch((err) =>
-      console.error("[Twilio] AI classification trigger failed:", err)
+      console.error("[WhatsApp] AI classification trigger failed:", err)
     )
 
-    // Always respond 200 quickly to Twilio (within 20 seconds)
+    // Always respond 200 quickly (within 20 seconds)
     return NextResponse.json({ status: "ok" }, { status: 200 })
   } catch (error) {
-    console.error("[Twilio] Inbound message processing error:", error)
+    console.error("[WhatsApp] Inbound message processing error:", error)
     return NextResponse.json({ status: "ok" }, { status: 200 })
   }
 }
@@ -170,9 +202,9 @@ async function triggerAIClassification(messageId: string): Promise<void> {
       body: JSON.stringify({ messageId }),
     })
     if (!response.ok) {
-      console.error("[Twilio] AI classify call failed:", response.status)
+      console.error("[WhatsApp] AI classify call failed:", response.status)
     }
   } catch (err) {
-    console.error("[Twilio] AI classify trigger error:", err)
+    console.error("[WhatsApp] AI classify trigger error:", err)
   }
 }

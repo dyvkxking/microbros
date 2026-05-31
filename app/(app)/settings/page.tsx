@@ -37,12 +37,12 @@ export default function SettingsPage() {
 
   return (
     <div className="min-h-screen bg-[#fafaf8] p-6">
-      <div className="max-w-3xl">
+      <div className="max-w-3xl mx-auto">
         {/* Header */}
         <div className="mb-6">
           <h1
             className="text-2xl font-semibold text-[#111111]"
-            style={{ fontFamily: "'Instrument Serif', serif" }}
+            style={{ fontFamily: "var(--font-outfit)" }}
           >
             Pengaturan
           </h1>

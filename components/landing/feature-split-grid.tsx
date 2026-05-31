@@ -133,7 +133,7 @@ export function FeatureSplitGrid() {
               "text-3xl font-semibold text-on-surface mb-4 transition-all duration-500 delay-100",
               visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
             )}
-            style={{ fontFamily: "Instrument Serif, serif" }}
+            style={{ fontFamily: "var(--font-outfit)" }}
           >
             Semua yang Anda butuhkan dalam satu platform
           </h2>

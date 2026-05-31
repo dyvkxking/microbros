@@ -37,7 +37,6 @@ export async function POST(req: NextRequest) {
 
     const { email, password } = parsed.data
 
-    // Sign in via Supabase Auth
     const { data, error } = await signIn(email, password)
 
     if (error) {
@@ -47,7 +46,8 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    return NextResponse.json({ success: true, user: data.user }, { status: 200, headers })
+    // Return redirect so cookies are properly set on the browser
+    return NextResponse.redirect(new URL("/dashboard", req.url), { status: 302, headers })
   } catch (error) {
     const err = error instanceof Error ? error.message : String(error)
     console.error("[Login] Error:", err)

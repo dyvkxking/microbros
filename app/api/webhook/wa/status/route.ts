@@ -1,9 +1,78 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 
-function mapTwilioStatus(twilioStatus: string): string {
-  switch (twilioStatus) {
-    case "queued":
+/**
+ * WhatsApp status webhook — receives delivery receipts from Meta Graph API.
+ *
+ * Meta sends statuses as JSON:
+ * {
+ *   object: "whatsapp_business_account",
+ *   entry: [{
+ *     changes: [{
+ *       value: {
+ *         statuses: [{
+ *           id: string,           // Meta message ID
+ *           status: string,        // "sent" | "delivered" | "read" | "failed"
+ *           timestamp: string,
+ *           recipient_id: string
+ *         }]
+ *       }
+ *     }]
+ *   }]
+ * }
+ */
+export async function POST(req: NextRequest) {
+  let payload: unknown
+  try {
+    payload = JSON.parse(await req.text())
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 })
+  }
+
+  const body = payload as {
+    object?: string
+    entry?: Array<{
+      changes?: Array<{
+        value?: {
+          statuses?: Array<{
+            id: string
+            status: string
+            timestamp?: string
+            recipient_id?: string
+          }>
+        }
+      }>
+    }>
+  }
+
+  if (body.object !== "whatsapp_business_account") {
+    return NextResponse.json({ status: "ok" }, { status: 200 })
+  }
+
+  const statuses = body.entry?.[0]?.changes?.[0]?.value?.statuses || []
+
+  if (statuses.length === 0) {
+    return NextResponse.json({ status: "ok" }, { status: 200 })
+  }
+
+  try {
+    // Update all matching messages by Meta message ID
+    for (const statusUpdate of statuses) {
+      const mappedStatus = mapWhatsAppStatus(statusUpdate.status)
+      await prisma.message.updateMany({
+        where: { waMsgId: statusUpdate.id },
+        data: { status: mappedStatus },
+      })
+    }
+  } catch (error) {
+    console.error("[WhatsApp] Failed to update message statuses:", error)
+  }
+
+  return NextResponse.json({ status: "ok" }, { status: 200 })
+}
+
+function mapWhatsAppStatus(status: string): string {
+  switch (status) {
     case "sent":
       return "sent"
     case "delivered":
@@ -16,35 +85,4 @@ function mapTwilioStatus(twilioStatus: string): string {
     default:
       return "sent"
   }
-}
-
-/**
- * Twilio status webhook — receives delivery receipts.
- * Twilio sends status updates as POST with: MessageSid, MessageStatus, To, etc.
- */
-export async function POST(req: NextRequest) {
-  const rawBody = await req.text()
-  let params: Record<string, string>
-  try {
-    params = Object.fromEntries(new URLSearchParams(rawBody))
-  } catch {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 })
-  }
-
-  const { MessageSid: msgId, MessageStatus: twilioStatus } = params
-
-  if (!msgId) {
-    return NextResponse.json({ status: "ok" }, { status: 200 })
-  }
-
-  try {
-    await prisma.message.updateMany({
-      where: { waMsgId: msgId },
-      data: { status: mapTwilioStatus(twilioStatus) },
-    })
-  } catch (error) {
-    console.error("Failed to update message status:", error)
-  }
-
-  return NextResponse.json({ status: "ok" }, { status: 200 })
 }

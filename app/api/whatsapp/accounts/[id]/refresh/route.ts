@@ -4,11 +4,11 @@ import { prisma } from "@/lib/prisma"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 import { can } from "@/lib/rbac"
-import { getDecryptedTwilioAccount } from "@/lib/twilio"
+import { getDecryptedWhatsAppAccount } from "@/lib/whatsapp"
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const rateLimitKey = getRateLimitKey(req, "twilio-refresh-post")
+  const rateLimitKey = getRateLimitKey(req, "whatsapp-refresh-post")
   const { success, remaining, reset } = rateLimit(rateLimitKey, 10, 60000)
   const headers = {
     "X-RateLimit-Limit": "10",
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     const businessId = (session as any)?.user?.businessId || ""
 
-    const account = await prisma.twilioAccount.findFirst({
+    const account = await prisma.whatsAppAccount.findFirst({
       where: { id, businessId },
     })
 
@@ -45,52 +45,51 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Not found", code: "NOT_FOUND" }, { status: 404, headers })
     }
 
-    const decrypted = await getDecryptedTwilioAccount({ id })
+    const decrypted = await getDecryptedWhatsAppAccount({ id })
     if (!decrypted) {
       return NextResponse.json(
-        { error: "Failed to decrypt auth token", code: "TOKEN_ERROR" },
+        { error: "Failed to decrypt credentials", code: "TOKEN_ERROR" },
         { status: 500, headers }
       )
     }
 
-    // Test the Twilio API — verify credentials are valid
-    const auth = Buffer.from(`${decrypted.accountSid}:${decrypted.authToken}`).toString("base64")
-    const twilioRes = await fetch(
-      `https://api.twilio.com/2010-04-01/Accounts/${decrypted.accountSid}.json`,
+    // Test the Meta Graph API — verify credentials are valid
+    const metaRes = await fetch(
+      `https://graph.facebook.com/v18.0/${decrypted.phoneNumberId}`,
       {
         method: "GET",
         headers: {
-          Authorization: `Basic ${auth}`,
+          Authorization: `Bearer ${decrypted.accessToken}`,
           "Content-Type": "application/json",
         },
       }
     )
 
-    if (!twilioRes.ok) {
-      const err = await twilioRes.json().catch(() => ({}))
+    if (!metaRes.ok) {
+      const err = await metaRes.json().catch(() => ({}))
       return NextResponse.json(
         {
-          error: "Twilio credentials invalid or expired. Please reconnect your account.",
+          error: err?.error?.message || "WhatsApp credentials invalid or expired. Please reconnect your account.",
           code: "TOKEN_EXPIRED",
         },
         { status: 401, headers }
       )
     }
 
-    const twilioData = await twilioRes.json()
+    const metaData = await metaRes.json()
 
     return NextResponse.json({
       success: true,
-      message: "Twilio connection is active",
-      accountSid: account.accountSid,
-      whatsappNumber: account.whatsappNumber,
-      friendlyName: twilioData.friendlyName || null,
+      message: "WhatsApp connection is active",
+      phoneNumberId: account.phoneNumberId,
+      displayPhoneNumber: account.displayPhoneNumber,
+      verifiedName: metaData.verified_name || null,
     })
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error))
-    console.error("Twilio refresh error:", err.message)
+    console.error("WhatsApp refresh error:", err.message)
     return NextResponse.json(
-      { error: "Failed to refresh Twilio connection", code: "INTERNAL_ERROR" },
+      { error: "Failed to refresh WhatsApp connection", code: "INTERNAL_ERROR" },
       { status: 500, headers }
     )
   }

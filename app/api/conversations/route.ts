@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
       where,
       include: {
         customer: true,
-        twilioAccount: { select: { id: true, whatsappNumber: true, businessName: true } },
+        whatsAppAccount: { select: { id: true, displayPhoneNumber: true, businessName: true } },
         _count: { select: { messages: true } }
       },
       orderBy: { lastMessageAt: "desc" },

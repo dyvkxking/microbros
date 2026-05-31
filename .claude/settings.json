@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e ' *)",
+      "Bash(mkdir -p \"app/api/whatsapp/accounts/\\\\[id]\")",
+      "Bash(mkdir -p \"app/api/whatsapp/accounts/\\\\[id\\\\]/refresh\")"
+    ],
+    "additionalDirectories": [
+      "C:\\Users\\RaihanMbois\\Documents\\microbros\\app\\api\\whatsapp\\accounts",
+      "C:\\Users\\RaihanMbois\\Documents\\microbros\\app\\api\\whatsapp\\accounts\\[id\\]"
+    ]
+  }
+}

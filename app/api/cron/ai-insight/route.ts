@@ -60,14 +60,14 @@ export async function POST(req: NextRequest) {
       },
       include: {
         aiAutoReplyConfig: true,
-        twilioAccounts: { where: { isActive: true }, take: 1 },
+        whatsAppAccounts: { where: { isActive: true }, take: 1 },
       },
     })
 
     const results: { businessId: string; name: string; insight: string }[] = []
 
     for (const business of businesses) {
-      const account = business.twilioAccounts[0]
+      const account = business.whatsAppAccounts[0]
       if (!account) continue
 
       // Parallel data fetch for today's vs yesterday's
@@ -169,14 +169,14 @@ export async function GET(req: NextRequest) {
   }
 
   const businesses = await prisma.business.findMany({
-    include: { aiAutoReplyConfig: true, twilioAccounts: { where: { isActive: true }, take: 1 } },
+    include: { aiAutoReplyConfig: true, whatsAppAccounts: { where: { isActive: true }, take: 1 } },
   })
 
   const insights = []
   for (const biz of businesses) {
     if (!biz.aiAutoReplyConfig?.isEnabled) {
       insights.push({ businessId: biz.id, name: biz.name, status: "disabled" })
-    } else if (biz.twilioAccounts.length === 0) {
+    } else if (biz.whatsAppAccounts.length === 0) {
       insights.push({ businessId: biz.id, name: biz.name, status: "no_wa_account" })
     } else {
       insights.push({ businessId: biz.id, name: biz.name, status: "enabled" })

@@ -90,7 +90,7 @@ export default function CustomersPage() {
   return (
     <div className="min-h-screen bg-[#fafaf8]">
       {/* Header */}
-      <div className="bg-white border-b border-[#e5e2dd] px-6 py-4">
+      <div className="bg-white border-b border-[#e5e2dd] px-6 py-4 max-w-7xl mx-auto">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h1
@@ -128,7 +128,7 @@ export default function CustomersPage() {
       </div>
 
       {/* Search */}
-      <div className="px-6 py-3 bg-white border-b border-[#e5e2dd]">
+      <div className="px-6 py-3 bg-white border-b border-[#e5e2dd] max-w-7xl mx-auto">
         <div className="relative max-w-sm">
           <Search
             size={14}
@@ -145,7 +145,7 @@ export default function CustomersPage() {
       </div>
 
       {/* Table */}
-      <div className="px-6 py-4">
+      <div className="px-6 py-4 max-w-7xl mx-auto">
         <div className="bg-white rounded-2xl border border-[#e5e2dd] overflow-hidden">
           {isLoading ? (
             <div className="flex items-center justify-center h-48">

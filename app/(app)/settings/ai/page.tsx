@@ -106,7 +106,7 @@ export default function AIPage() {
 
   return (
     <div className="min-h-screen bg-[#fafaf8] p-6">
-      <div className="max-w-2xl">
+      <div className="max-w-2xl mx-auto">
         {/* Header */}
         <div className="mb-6">
           <div className="flex items-center gap-3 mb-2">
@@ -115,7 +115,7 @@ export default function AIPage() {
             </div>
             <h1
               className="text-2xl font-semibold text-[#111111]"
-              style={{ fontFamily: "'Instrument Serif', serif" }}
+              style={{ fontFamily: "var(--font-outfit)" }}
             >
               AI & Otomatisasi
             </h1>

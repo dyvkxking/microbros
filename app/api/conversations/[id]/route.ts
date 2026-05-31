@@ -23,7 +23,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       where: { id, deletedAt: null },
       include: {
         customer: true,
-        twilioAccount: { select: { id: true, whatsappNumber: true, businessName: true } },
+        whatsAppAccount: { select: { id: true, displayPhoneNumber: true, businessName: true } },
         messages: {
           orderBy: { createdAt: "asc" },
           select: {

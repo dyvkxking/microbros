@@ -23,9 +23,9 @@ model Business {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  users          User[]
-  twilioAccounts TwilioAccount[]
-  customers      Customer[]
+  users            User[]
+  whatsAppAccounts WhatsAppAccount[]
+  customers        Customer[]
   conversations  Conversation[]
   orders         Order[]
   products       Product[]
@@ -93,20 +93,22 @@ model VerificationToken {
 // TWILIO WHATSAPP
 // ============================================
 
-model TwilioAccount {
-  id                  String         @id @default(cuid())
-  accountSid          String         @unique
-  authToken           String
-  whatsappNumber      String
-  messagingServiceSid String?
-  businessName        String?
-  webhookVerifyToken  String         @default(cuid())
-  isActive            Boolean        @default(true)
-  businessId          String
-  business            Business       @relation(fields: [businessId], references: [id])
-  createdAt           DateTime       @default(now())
-  updatedAt           DateTime       @updatedAt
-  conversations      Conversation[]
+model WhatsAppAccount {
+  id                    String         @id @default(cuid())
+  phoneNumberId         String         @unique
+  wabaId                String
+  accessToken           String
+  appId                 String
+  appSecret             String
+  displayPhoneNumber    String
+  businessName          String?
+  webhookVerifyToken    String         @default(cuid())
+  isActive              Boolean        @default(true)
+  businessId            String
+  business              Business       @relation(fields: [businessId], references: [id])
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  conversations        Conversation[]
 }
 
 // ============================================
@@ -134,8 +136,8 @@ model Customer {
 
 model Conversation {
   id            String          @id @default(cuid())
-  twilioAccountId   String
-  twilioAccount     TwilioAccount @relation(fields: [twilioAccountId], references: [id])
+  whatsAppAccountId   String
+  whatsAppAccount     WhatsAppAccount @relation(fields: [whatsAppAccountId], references: [id])
   customerId    String
   customer      Customer        @relation(fields: [customerId], references: [id])
   businessId    String

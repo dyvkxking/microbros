@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
         customer: { select: { id: true, name: true, phone: true } },
         business: {
           include: {
-            twilioAccounts: { where: { isActive: true }, take: 1 },
+            whatsAppAccounts: { where: { isActive: true }, take: 1 },
           },
         },
         messages: {
@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
     const results: { conversationId: string; customerName: string | null; action: string }[] = []
 
     for (const conv of staleConversations) {
-      const account = conv.business.twilioAccounts[0]
+      const account = conv.business.whatsAppAccounts[0]
       if (!account) continue
 
       // Check if customer has recent orders (follow-up eligible)

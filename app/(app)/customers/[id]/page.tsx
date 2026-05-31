@@ -118,7 +118,7 @@ export default function CustomerDetailPage() {
   const hasActivity = customer._count.conversations > 0 || customer._count.orders > 0
 
   return (
-    <div className="flex-1 overflow-auto">
+    <div className="flex-1 overflow-auto max-w-7xl mx-auto">
       {/* Header */}
       <div className="px-6 py-4 border-b border-border bg-card">
         <div className="flex items-center gap-3">
@@ -131,7 +131,7 @@ export default function CustomerDetailPage() {
           <div className="flex-1">
             <h1
               className="text-lg font-semibold text-on-surface"
-              style={{ fontFamily: "Instrument Serif, serif" }}
+              style={{ fontFamily: "var(--font-outfit)" }}
             >
               Detail Pelanggan
             </h1>
@@ -154,7 +154,7 @@ export default function CustomerDetailPage() {
                 <div>
                   <h2
                     className="text-xl font-semibold text-on-surface"
-                    style={{ fontFamily: "Instrument Serif, serif" }}
+                    style={{ fontFamily: "var(--font-outfit)" }}
                   >
                     {customer.name || customer.phone}
                   </h2>

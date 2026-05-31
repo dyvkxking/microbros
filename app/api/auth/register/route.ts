@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
-import { signUp } from "@/auth"
+import bcrypt from "bcryptjs"
+import { signUp, signIn } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
@@ -49,14 +50,11 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Create business first if businessName provided
-    let businessId: string | undefined
-    if (businessName) {
-      const business = await prisma.business.create({
-        data: { name: businessName },
-      })
-      businessId = business.id
-    }
+    // Create business — either from provided name or default
+    const business = await prisma.business.create({
+      data: { name: businessName ?? `${name}'s Business` },
+    })
+    const businessId = business.id
 
     // Sign up with Supabase Auth
     const { data, error } = await signUp(email, password, { name, businessId })
@@ -68,23 +66,33 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // If no business was created, create one now
-    if (!businessId && data.user) {
-      const business = await prisma.business.create({
-        data: { name: `${name}'s Business` },
-      })
-
-      // Link user to business
-      await prisma.user.update({
-        where: { email },
-        data: { businessId: business.id, role: "owner" },
-      })
+    // Auto sign in after successful registration
+    const { error: signInError } = await signIn(email, password)
+    if (signInError) {
+      return NextResponse.json(
+        { success: true, user: { id: data.user?.id, email: data.user?.email }, redirectTo: "/login?registered=true" },
+        { status: 201, headers }
+      )
     }
 
-    return NextResponse.json(
-      { success: true, user: { id: data.user?.id, email: data.user?.email } },
-      { status: 201, headers }
-    )
+    // Create Prisma User (Supabase Auth doesn't do this automatically)
+    const hashedPassword = await bcrypt.hash(password, 12)
+
+    // Create Prisma user linked to the business
+    await prisma.user.upsert({
+      where: { email },
+      update: {},
+      create: {
+        email,
+        password: hashedPassword,
+        name,
+        role: "owner",
+        business: { connect: { id: businessId } },
+      },
+    })
+
+    // Return JSON so fetch() doesn't follow redirect and lose response body
+    return NextResponse.json({ success: true, redirectTo: "/dashboard" }, { status: 200, headers })
   } catch (error) {
     const err = error instanceof Error ? error.message : String(error)
     console.error("[Register] Error:", err)

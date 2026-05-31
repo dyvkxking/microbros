@@ -49,8 +49,8 @@ export const colors = {
 
 // ===== TYPOGRAPHY =====
 export const typography = {
-  fontSerif: "'Instrument Serif', Georgia, serif",
-  fontSans: "'Inter', system-ui, sans-serif",
+  fontSerif: "var(--font-outfit), Georgia, serif",
+  fontSans: "var(--font-outfit), system-ui, sans-serif",
   fontMono: "'JetBrains Mono', monospace",
 }
 
@@ -217,7 +217,7 @@ export function SectionHeader({
     <div className="flex items-center justify-between mb-4">
       <h2
         className="text-lg font-semibold text-[#111111]"
-        style={{ fontFamily: "'Instrument Serif', serif" }}
+        style={{ fontFamily: "var(--font-outfit)" }}
       >
         {title}
       </h2>
@@ -241,7 +241,7 @@ export function PageHeader({
       <div>
         <h1
           className="text-2xl font-semibold text-[#111111]"
-          style={{ fontFamily: "'Instrument Serif', serif" }}
+          style={{ fontFamily: "var(--font-outfit)" }}
         >
           {title}
         </h1>

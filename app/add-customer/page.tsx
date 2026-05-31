@@ -37,7 +37,7 @@ export default function AddCustomerPage() {
       <div className="bg-card border-b border-border px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <h1 className="text-xl font-semibold text-on-surface" style={{ fontFamily: "Instrument Serif, serif" }}>
+            <h1 className="text-xl font-semibold text-on-surface" style={{ fontFamily: "var(--font-outfit)" }}>
               Add Customer
             </h1>
           </div>

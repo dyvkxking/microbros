@@ -1,6 +1,9 @@
 import type { NextConfig } from "next"
 
 const config: NextConfig = {
+  // ===== DOCKER / CLOUD RUN =====
+  output: "standalone",
+
   // ===== PERFORMANCE OPTIMIZATIONS =====
 
   // Enable React strict mode for better development detection of side effects

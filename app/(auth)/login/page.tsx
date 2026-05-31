@@ -3,7 +3,14 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import dynamic from "next/dynamic"
 import { Eye, EyeOff, Loader2, ArrowRight } from "lucide-react"
+
+// Lazy load NavBar
+const NavBar = dynamic(() => import("@/components/landing/nav-bar").then((m) => m.NavBar), {
+  ssr: true,
+  loading: () => <div className="h-16 bg-white" />,
+})
 
 export default function LoginPage() {
   const router = useRouter()
@@ -19,34 +26,33 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+      const { createSupabaseBrowserClient } = await import("@/lib/supabase-browser")
+      const supabase = createSupabaseBrowserClient()
+
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
       })
 
-      const data = await res.json()
-
-      if (!res.ok) {
-        setError(data.error || "Email atau password salah")
+      if (error) {
+        setError(error.message || "Email atau password salah")
         setLoading(false)
         return
       }
 
-      if (data.mfaRequired) {
-        router.push(`/verify-mfa?email=${encodeURIComponent(email)}`)
-        return
-      }
-
-      router.push("/dashboard")
-    } catch {
+      // Small delay so cookies finish writing before navigation
+      await new Promise((r) => setTimeout(r, 500))
+      window.location.href = "/dashboard"
+    } catch (err) {
       setError("Terjadi kesalahan saat masuk")
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-[#fafaf8] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#fafaf8]">
+      <NavBar />
+      <div className="flex items-center justify-center p-4 pt-24">
       <div className="w-full max-w-sm">
         {/* Logo */}
         <div className="text-center mb-8">
@@ -62,14 +68,8 @@ export default function LoginPage() {
                 />
               </svg>
             </div>
-            <span
-              className="text-2xl font-semibold text-[#111111]"
-              style={{ fontFamily: "'Instrument Serif', serif" }}
-            >
-              BalasBro.ai
-            </span>
           </div>
-          <p className="text-sm text-[#8a8580]">
+          <p className="text-sm text-[#8a8580] text-center mb-4">
             Masuk ke workspace Anda
           </p>
         </div>
@@ -162,6 +162,7 @@ export default function LoginPage() {
         <p className="text-center text-xs text-[#8a8580] mt-6">
           © 2026 BalasBro.ai — AI-powered customer service
         </p>
+      </div>
       </div>
     </div>
   )

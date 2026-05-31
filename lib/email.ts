@@ -8,7 +8,7 @@ import nodemailer from "nodemailer"
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || "smtp.resend.com",
   port: Number(process.env.SMTP_PORT) || 587,
-  secure: false,
+  secure: Number(process.env.SMTP_PORT || "587") === 465,
   auth: {
     user: process.env.SMTP_USER || "resend",
     pass: process.env.SMTP_PASS || "",

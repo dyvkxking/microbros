@@ -25,7 +25,7 @@ export function HeroSection() {
 
             <h1
               className="text-4xl sm:text-5xl lg:text-6xl font-semibold text-on-surface leading-tight mb-6"
-              style={{ fontFamily: "Instrument Serif, serif" }}
+              style={{ fontFamily: "var(--font-outfit)" }}
             >
               Balas Pesan WhatsApp{" "}
               <span className="text-primary">Dengan AI,</span>

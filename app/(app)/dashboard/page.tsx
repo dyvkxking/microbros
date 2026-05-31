@@ -13,13 +13,16 @@ import {
   Zap,
   ArrowRight,
   Clock,
+  Calendar,
+  ChevronDown,
 } from "lucide-react"
 import { KPICard, StatusBadge, IntentBadge, Card } from "@/components/design-system"
 
-const fetcher: typeof fetch = (url) => fetch(url).then((r) => {
+const fetcher = async (url: string): Promise<Metrics> => {
+  const r = await fetch(url)
   if (!r.ok) throw new Error(`API error ${r.status}`)
-  return r.json()
-})
+  return r.json() as Promise<Metrics>
+}
 
 interface Metrics {
   totalOrders: number
@@ -44,16 +47,13 @@ function formatRupiah(num: number): string {
 }
 
 export default function DashboardPage() {
-  const { data: metrics, error, isLoading, mutate } = useSWR<Metrics>("/api/metrics", fetcher, {
-    // Refresh every 60 seconds - dashboard doesn't need real-time
+  const { data: metrics, isLoading, mutate } = useSWR<Metrics>("/api/metrics", fetcher, {
     refreshInterval: 60000,
-    // Don't revalidate on focus to prevent UI jitter
     revalidateOnFocus: false,
-    // Use keepPreviousData to prevent flashing when data changes
     keepPreviousData: true,
   })
 
-  // Placeholder activities - replace with actual API data when available
+  // Placeholder activities
   const activities: Array<{ id: string; type: string; description: string; time: string; intent?: string; status?: string }> = []
 
   const kpiCards = metrics && metrics.totalOrders !== undefined
@@ -96,49 +96,53 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-[#fafaf8]">
-      {/* Top Bar */}
-      <div className="bg-white border-b border-[#e5e2dd] px-6 py-4 flex items-center justify-between">
-        <div>
-          <h1
-            className="text-2xl font-semibold text-[#111111]"
-            style={{ fontFamily: "var(--font-outfit)" }}
-          >
-            Dashboard
-          </h1>
-          <p className="text-sm text-[#8a8580] mt-0.5">
-            {new Date().toLocaleDateString("id-ID", {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })}
-          </p>
+      {/* Header */}
+      <header className="bg-white border-b border-[#e5e2dd] px-6 py-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold text-[#111111]" style={{ fontFamily: "var(--font-outfit)" }}>
+              Dashboard
+            </h1>
+            <p className="text-sm text-[#8a8580] mt-0.5">
+              {new Date().toLocaleDateString("id-ID", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            {/* Date Range Selector */}
+            <button className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[#e5e2dd] bg-white hover:bg-[#f5f4f0] text-sm text-[#404942] transition-colors">
+              <Calendar size={14} />
+              <span>Semua Waktu</span>
+              <ChevronDown size={14} />
+            </button>
+            {/* Refresh */}
+            <button
+              onClick={() => mutate()}
+              className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[#e5e2dd] bg-white hover:bg-[#f5f4f0] text-[#404942] text-sm transition-colors"
+            >
+              <RefreshCw size={14} />
+              Refresh
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => mutate()}
-            className="flex items-center gap-2 px-3 py-2 rounded-xl border border-[#e5e2dd] bg-white hover:bg-[#f5f4f0] text-[#404942] text-sm transition-all"
-          >
-            <RefreshCw size={14} />
-            Refresh
-          </button>
-        </div>
-      </div>
+      </header>
 
       <div className="p-6 space-y-6">
-        {/* KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+        {/* KPI Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {isLoading
-            ? Array.from({ length: 5 }).map((_, i) => (
-                <KPICard
-                  key={i}
-                  label=""
-                  value=""
-                  icon={<ShoppingCart size={18} />}
-                  loading
-                />
+            ? Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="bg-white rounded-xl border border-[#e5e2dd] p-5 animate-pulse">
+                  <div className="h-4 w-20 bg-[#f0ede8] rounded mb-3" />
+                  <div className="h-8 w-24 bg-[#f0ede8] rounded mb-2" />
+                  <div className="h-3 w-16 bg-[#f0ede8] rounded" />
+                </div>
               ))
-            : kpiCards.map((card) => (
+            : kpiCards.slice(0, 4).map((card) => (
                 <KPICard
                   key={card.label}
                   label={card.label}
@@ -175,28 +179,22 @@ export default function DashboardPage() {
           </Link>
         </div>
 
-        {/* AI Insight Card */}
+        {/* AI Insight Card - Gradient Style */}
         {metrics?.aiInsight && (
-          <Card className="!p-5">
+          <div className="bg-gradient-to-r from-[#3a7a55] to-[#2d6347] rounded-xl p-5 text-white">
             <div className="flex items-start gap-4">
-              <div className="w-10 h-10 rounded-xl bg-[#3a7a55]/10 flex items-center justify-center flex-shrink-0">
-                <BarChart3 size={18} className="text-[#3a7a55]" />
+              <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0">
+                <BarChart3 size={18} />
               </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-xs font-bold text-[#3a7a55] uppercase tracking-wide">
-                    AI Insight
-                  </span>
-                </div>
-                <p className="text-sm text-[#404942] leading-relaxed">
-                  {metrics.aiInsight}
-                </p>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide opacity-80 mb-1">AI Insight</p>
+                <p className="text-sm leading-relaxed">{metrics.aiInsight}</p>
               </div>
             </div>
-          </Card>
+          </div>
         )}
 
-        {/* Activity Feed + Recent Conversations */}
+        {/* Two Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Activity Feed */}
           <Card className="!p-0 overflow-hidden">
@@ -211,9 +209,9 @@ export default function DashboardPage() {
             </div>
             <div className="divide-y divide-[#f0ede8]">
               {activities.length === 0 ? (
-                <div className="py-8 text-center">
-                  <div className="w-10 h-10 rounded-2xl bg-[#f0ede8] flex items-center justify-center mx-auto mb-3">
-                    <MessageSquare size={18} className="text-[#8a8580]" />
+                <div className="py-12 text-center">
+                  <div className="w-12 h-12 rounded-2xl bg-[#f0ede8] flex items-center justify-center mx-auto mb-3">
+                    <MessageSquare size={20} className="text-[#8a8580]" />
                   </div>
                   <p className="text-sm font-medium text-[#111111]">Belum ada aktivitas</p>
                   <p className="text-xs text-[#8a8580] mt-1">
@@ -221,25 +219,18 @@ export default function DashboardPage() {
                   </p>
                 </div>
               ) : (
-                activities.slice(0, 6).map((item) => (
-                  <div key={item.id} className="px-5 py-3.5 flex items-start gap-3 hover:bg-[#f5f4f0] transition-colors">
-                    <div className="w-8 h-8 rounded-xl bg-[#f0ede8] flex items-center justify-center flex-shrink-0">
+                activities.slice(0, 5).map((item) => (
+                  <div key={item.id} className="px-5 py-4 flex items-center gap-4 hover:bg-[#f5f4f0] transition-colors">
+                    <div className="w-10 h-10 rounded-xl bg-[#f0ede8] flex items-center justify-center flex-shrink-0">
                       {item.type === "order" ? (
-                        <ShoppingCart size={14} className="text-[#8a8580]" />
+                        <ShoppingCart size={16} className="text-[#8a8580]" />
                       ) : (
-                        <MessageSquare size={14} className="text-[#8a8580]" />
+                        <MessageSquare size={16} className="text-[#8a8580]" />
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm text-[#111111] truncate">{item.description}</p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="text-xs text-[#8a8580] flex items-center gap-1">
-                          <Clock size={10} />
-                          {item.time}
-                        </span>
-                        {item.intent && <IntentBadge intent={item.intent} />}
-                        {item.status && <StatusBadge status={item.status} label={item.status} />}
-                      </div>
+                      <p className="text-xs text-[#8a8580] mt-0.5">{item.time}</p>
                     </div>
                   </div>
                 ))
@@ -258,16 +249,14 @@ export default function DashboardPage() {
                 Lihat semua <ArrowRight size={12} />
               </Link>
             </div>
-            <div className="divide-y divide-[#f0ede8]">
-              <div className="py-8 text-center">
-                <div className="w-10 h-10 rounded-2xl bg-[#f0ede8] flex items-center justify-center mx-auto mb-3">
-                  <Users size={18} className="text-[#8a8580]" />
-                </div>
-                <p className="text-sm font-medium text-[#111111]">Pelanggan terbaru</p>
-                <p className="text-xs text-[#8a8580] mt-1">
-                  Lihat daftar pelanggan lengkap di halaman Pelanggan
-                </p>
+            <div className="py-12 text-center">
+              <div className="w-12 h-12 rounded-2xl bg-[#f0ede8] flex items-center justify-center mx-auto mb-3">
+                <Users size={20} className="text-[#8a8580]" />
               </div>
+              <p className="text-sm font-medium text-[#111111]">Pelanggan terbaru</p>
+              <p className="text-xs text-[#8a8580] mt-1">
+                Lihat daftar pelanggan lengkap di halaman Pelanggan
+              </p>
             </div>
           </Card>
         </div>

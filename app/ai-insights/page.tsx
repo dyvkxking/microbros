@@ -94,7 +94,7 @@ export default function AIInsightsPage() {
             <div>
               <h1
                 className="text-xl font-semibold text-[#111111]"
-                style={{ fontFamily: "'Instrument Serif', serif" }}
+                style={{ fontFamily: "var(--font-outfit)" }}
               >
                 AI Insights
               </h1>
