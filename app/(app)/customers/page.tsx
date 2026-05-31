@@ -103,10 +103,13 @@ export default function CustomersPage() {
               {data?.total || 0} pelanggan • {activeCount} aktif
             </p>
           </div>
-          <button className="flex items-center gap-2 px-4 py-2.5 bg-[#3a7a55] hover:bg-[#1a5e3a] text-white text-sm font-semibold rounded-xl transition-colors shadow-sm">
+          <Link
+            href="/add-customer"
+            className="flex items-center gap-2 px-4 py-2.5 bg-[#3a7a55] hover:bg-[#1a5e3a] text-white text-sm font-semibold rounded-xl transition-colors shadow-sm"
+          >
             <Plus size={16} />
             Tambah Pelanggan
-          </button>
+          </Link>
         </div>
 
         {/* Tabs */}

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import useSWR, { useSWRConfig } from "swr"
 import { Brain, MessageSquare, Clock, Tag, Loader2, CheckCircle2, Zap, X } from "lucide-react"
 import { Card, Toggle } from "@/components/design-system"
@@ -11,6 +11,7 @@ interface AIConfig {
   isEnabled: boolean
   tone: "friendly" | "formal" | "casual" | null
   sopContext: string | null
+  offHoursMessage: string | null
   fallbackReply: string | null
   workingHours: { start: string; end: string; timezone: string } | null
   dailyRecapEnabled: boolean
@@ -60,9 +61,31 @@ export default function AIPage() {
   const [offHoursMessage, setOffHoursMessage] = useState("")
   const [sopContext, setSopContext] = useState("")
   const [fallbackReply, setFallbackReply] = useState("")
+  const [dailyRecapEnabled, setDailyRecapEnabled] = useState(false)
+  const [dailyRecapTime, setDailyRecapTime] = useState("09:00")
+  const [configLoaded, setConfigLoaded] = useState(false)
 
   const { data: configData } = useSWR<ConfigResponse>("/api/ai/config", fetcher)
   const config = configData?.config
+
+  // Load config values into local state once when fetched
+  useEffect(() => {
+    if (config && !configLoaded) {
+      setAutoReply(config.isEnabled ?? true)
+      setTone(config.tone ?? "friendly")
+      setSopContext(config.sopContext ?? "")
+      setOffHoursMessage(config.offHoursMessage ?? "")
+      setFallbackReply(config.fallbackReply ?? "")
+      setWorkingHoursEnabled(!!config.workingHours)
+      if (config.workingHours) {
+        setWorkingStart(config.workingHours.start ?? "08:00")
+        setWorkingEnd(config.workingHours.end ?? "18:00")
+      }
+      setDailyRecapEnabled(config.dailyRecapEnabled ?? false)
+      setDailyRecapTime(config.dailyRecapTime ?? "09:00")
+      setConfigLoaded(true)
+    }
+  }, [config, configLoaded])
 
   const { data: intentData } = useSWR<IntentStatsResponse>("/api/ai/intent-stats", fetcher)
   const intentStats = intentData?.stats || []
@@ -80,12 +103,13 @@ export default function AIPage() {
           isEnabled: autoReply,
           tone,
           sopContext,
+          offHoursMessage,
           fallbackReply,
           workingHours: workingHoursEnabled
             ? { start: workingStart, end: workingEnd, timezone: "Asia/Jakarta" }
             : undefined,
-          dailyRecapEnabled: false,
-          dailyRecapTime: null,
+          dailyRecapEnabled,
+          dailyRecapTime: dailyRecapEnabled ? dailyRecapTime : null,
         }),
       })
 

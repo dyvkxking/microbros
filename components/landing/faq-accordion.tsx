@@ -14,7 +14,7 @@ const faqs = [
   {
     question: "Apakah saya perlu punya banyak WhatsApp account?",
     answer:
-      "Tidak wajib. Anda bisa mulai dengan 1 WhatsApp account. Tapi jika bisnis Anda punya多个 channel (misalnya untuk produk berbeda atau customer berbeda), paket Pro dan Business mendukung multiple accounts.",
+      "Tidak wajib. Anda bisa mulai dengan 1 WhatsApp account. Tapi jika bisnis Anda punya beberapa channel (misalnya untuk produk berbeda atau customer berbeda), paket Pro dan Business mendukung multiple accounts.",
   },
   {
     question: "Bagaimana dengan privasi dan keamanan data?",
@@ -34,7 +34,7 @@ const faqs = [
   {
     question: "Bagaimana jika AI salah merespons?",
     answer:
-      "Semua response AI bisa Anda review dan edit. Anda juga bisa set escalation rules — misalnya pesan yang mengandung kata-kata negatif atau طلب refund akan langsung diteruskan ke tim Anda untuk handling manual.",
+      "Semua response AI bisa Anda review dan edit. Anda juga bisa set escalation rules — misalnya pesan yang mengandung kata-kata negatif atau request refund akan langsung diteruskan ke tim Anda untuk handling manual.",
   },
 ]
 

@@ -8,7 +8,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const businessId = (session as any)?.user?.businessId || ""
+  const businessId = session.businessId
 
   // Get intent distribution from recent messages
   const sevenDaysAgo = new Date()

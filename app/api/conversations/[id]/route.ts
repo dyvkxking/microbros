@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 
 const UpdateConversationSchema = z.object({
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: "Conversation not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
-    const userBusinessId = (session as any)?.user?.businessId
+    const userBusinessId = session.businessId
     if (!userBusinessId) return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     if (conversation.businessId !== userBusinessId) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
@@ -61,7 +61,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   // Rate limiting
   const rateLimitKey = getRateLimitKey(req, "conversations-patch")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 50, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 50, 60000)
   const headers = {
     "X-RateLimit-Limit": "50",
     "X-RateLimit-Remaining": String(remaining),
@@ -98,7 +98,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       return NextResponse.json({ error: "Conversation not found", code: "NOT_FOUND" }, { status: 404, headers })
     }
 
-    const userBusinessId = (session as any)?.user?.businessId
+    const userBusinessId = session.businessId
     if (!userBusinessId) return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403, headers })
     if (conversation.businessId !== userBusinessId) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403, headers })

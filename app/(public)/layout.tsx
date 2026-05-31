@@ -1,3 +1,5 @@
+"use client"
+
 import dynamic from "next/dynamic"
 
 const NavBar = dynamic(() => import("@/components/landing/nav-bar").then((m) => m.NavBar), {
@@ -8,12 +10,12 @@ const NavBar = dynamic(() => import("@/components/landing/nav-bar").then((m) => 
 export default function PublicLayout({
   children,
 }: {
-  children: React.ReactNode;
+  children: React.ReactNode
 }) {
   return (
     <>
       <NavBar />
       <main className="pt-16">{children}</main>
     </>
-  );
+  )
 }

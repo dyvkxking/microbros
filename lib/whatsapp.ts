@@ -179,7 +179,7 @@ export async function sendWhatsAppMessage(
       const msgId: string | null = data.messages?.[0]?.id || null
 
       if (msgId) {
-        await logOutboundMessage(to, content, msgId, from)
+        await logOutboundMessage(to, content, msgId, from, to)
       }
 
       return { waMsgId: msgId, success: true }
@@ -262,11 +262,29 @@ function timingSafeEqual(a: string, b: string): boolean {
 }
 
 /**
- * Normalize phone number to E.164 Indonesian format.
+ * Normalize phone number to E.164 Indonesian format (with + prefix).
  * Input: "+6281234567890", "081234567890", "6281234567890", "+62 812 3456 7890"
- * Output: "6281234567890" or "+6281234567890" (with prefix)
+ * Output: "+6281234567890" (with + prefix, as required by Meta Graph API)
  */
 export function parsePhone(phone: string): string {
+  const digits = phone.replace(/\D/g, "")
+  let e164: string
+  if (digits.startsWith("0")) {
+    e164 = "62" + digits.slice(1)
+  } else if (digits.startsWith("62")) {
+    e164 = digits
+  } else if (digits.startsWith("8")) {
+    e164 = "62" + digits
+  } else {
+    e164 = digits
+  }
+  return "+" + e164
+}
+
+/**
+ * Returns digits only (no +) — use for database storage where + causes issues.
+ */
+export function parsePhoneDigits(phone: string): string {
   const digits = phone.replace(/\D/g, "")
   if (digits.startsWith("0")) return "62" + digits.slice(1)
   if (digits.startsWith("62")) return digits
@@ -274,20 +292,18 @@ export function parsePhone(phone: string): string {
   return digits
 }
 
-export function formatPhoneE164(phone: string): string {
-  const digits = parsePhone(phone)
-  return digits.startsWith("+") ? digits : "+" + digits
-}
-
 async function logOutboundMessage(
   phone: string,
   content: string,
   waMsgId: string,
-  displayPhoneNumber: string
+  fromNumber: string,
+  toNumber: string
 ): Promise<void> {
   try {
+    // Use digits-only phone for DB lookup (phone stored without +)
+    const phoneDigits = parsePhoneDigits(phone)
     const customer = await prisma.customer.findFirst({
-      where: { phone },
+      where: { phone: phoneDigits },
       select: { id: true, businessId: true },
     })
 
@@ -307,6 +323,8 @@ async function logOutboundMessage(
         direction: "OUTBOUND",
         status: "sent",
         waMsgId,
+        fromNumber: parsePhoneDigits(fromNumber),
+        toNumber: parsePhoneDigits(toNumber),
       },
     })
 

@@ -19,7 +19,7 @@ function base32Encode(bytes: Uint8Array): string {
     value = (value << 8) | bytes[i]
     bits += 8
     while (bits >= 5) {
-      output += ALPHABET[(value >>> (bits - 5)) & 31]
+      output += ALPHABET[(value >>> (bits - 5))& 31]
       bits -= 5
     }
   }
@@ -104,16 +104,18 @@ export function encryptMFASecret(plainSecret: string): string {
     cipher.final(),
   ])
   const tag = cipher.getAuthTag()
-  return Buffer.concat([iv, tag, encrypted]).toString("base64")
+  return Buffer.concat([iv, tag, encrypted]).toString("hex")
 }
 
-export function decryptMFASecret(encryptedBlob: string): string {
+export function decryptMFASecret(encryptedSecret: string): string {
   const key = getCipherKey()
-  const data = Buffer.from(encryptedBlob, "base64")
-  const iv = data.subarray(0, 16)
-  const tag = data.subarray(16, 32)
-  const encrypted = data.subarray(32)
+  const buf = Buffer.from(encryptedSecret, "hex")
+  const iv = buf.subarray(0, 16)
+  const tag = buf.subarray(16, 32)
+  const encrypted = buf.subarray(32)
   const decipher = crypto.createDecipheriv(ALGORITHM, key, iv)
   decipher.setAuthTag(tag)
-  return decipher.update(encrypted) + decipher.final("utf8")
+  return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString(
+    "utf8"
+  )
 }

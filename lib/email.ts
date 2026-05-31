@@ -60,3 +60,43 @@ export async function sendPasswordResetEmail({
     `.trim(),
   })
 }
+
+export async function sendEscalationEmail({
+  to,
+  ownerName,
+  customerName,
+  customerPhone,
+  reason,
+  messagePreview,
+  conversationUrl,
+}: {
+  to: string
+  ownerName: string
+  customerName: string
+  customerPhone: string
+  reason: string
+  messagePreview: string
+  conversationUrl: string
+}): Promise<void> {
+  await sendEmail({
+    to,
+    subject: `🚨 Escalation: ${customerName || customerPhone} — ${reason}`,
+    html: `
+<!DOCTYPE html>
+<html>
+<body style="font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+  <h2>Halo ${ownerName},</h2>
+  <p>Sebuah percakapan membutuhkan perhatian Anda:</p>
+  <div style="background: #f5f4f0; border-radius: 8px; padding: 16px; margin: 16px 0;">
+    <p><strong>📩 Dari:</strong> ${customerName || customerPhone}</p>
+    <p><strong>📱 No. Telepon:</strong> ${customerPhone}</p>
+    <p><strong>🏷️ Alasan:</strong> ${reason}</p>
+    <p><strong>💬 Pesan:</strong> "${messagePreview}"</p>
+  </div>
+  <a href="${conversationUrl}" style="display: inline-block; background: #3a7a55; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 16px 0;">Buka Percakapan</a>
+  <p style="color: #666; font-size: 12px; margin-top: 32px;">BalasBro.ai — AI Customer Service Platform</p>
+</body>
+</html>
+    `.trim(),
+  })
+}

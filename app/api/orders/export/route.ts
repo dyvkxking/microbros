@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     const dateTo = searchParams.get("dateTo")
     const search = searchParams.get("search")
 
-    const businessId = (session as any)?.user?.businessId || ""
+    const businessId = session.businessId
 
     const where: Record<string, unknown> = { businessId }
     if (status && status !== "Semua") {

@@ -13,17 +13,10 @@ const HeroSection = dynamic(() => import("@/components/landing/hero-section").th
   ssr: true,
   loading: () => <div className="h-[500px] bg-[#fafaf8] animate-pulse" />,
 })
-const LogoBar = dynamic(() => import("@/components/landing/logo-bar").then((m) => m.LogoBar), {
-  ssr: false,
-  loading: () => <div className="h-24 bg-white animate-pulse" />,
-})
-const FeatureSplitGrid = dynamic(() => import("@/components/landing/feature-split-grid").then((m) => m.FeatureSplitGrid), {
+const StatsBar = dynamic(() => import("@/components/landing/stats-bar").then((m) => m.StatsBar), {
   ssr: false,
 })
-const PricingMatrix = dynamic(() => import("@/components/landing/pricing-matrix").then((m) => m.PricingMatrix), {
-  ssr: false,
-})
-const Testimonials = dynamic(() => import("@/components/landing/testimonials").then((m) => m.Testimonials), {
+const BentoGrid = dynamic(() => import("@/components/landing/bento-grid").then((m) => m.BentoGrid), {
   ssr: false,
 })
 const FaqAccordion = dynamic(() => import("@/components/landing/faq-accordion").then((m) => m.FaqAccordion), {
@@ -61,10 +54,8 @@ export default function RootPage() {
       <NavBar />
       <main>
         <HeroSection />
-        <LogoBar />
-        <FeatureSplitGrid />
-        <PricingMatrix />
-        <Testimonials />
+        <StatsBar />
+        <BentoGrid />
         <FaqAccordion />
         <CtaSection />
       </main>

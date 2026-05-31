@@ -26,84 +26,114 @@ export async function createSupabaseServerClient() {
   })
 }
 
+// ===== SESSION CACHE =====
+// Simple in-process cache to avoid per-request Supabase + Prisma calls.
+// TTL: 30 seconds. Cleared on sign-out.
+interface CachedSession {
+  id: string
+  email: string
+  name: string
+  role: string
+  businessId: string
+  user: { id: string; email: string; name: string; role: string; businessId: string }
+  expiresAt: number // Unix ms
+}
+
+const _sessionCache = new Map<string, CachedSession>()
+let _cachePruneTimer: ReturnType<typeof setTimeout> | null = null
+
+function _pruneCache() {
+  const now = Date.now()
+  for (const [key, val] of _sessionCache) {
+    if (val.expiresAt < now) _sessionCache.delete(key)
+  }
+  _cachePruneTimer = setTimeout(_pruneCache, 30_000)
+}
+
+function _getCache(key: string): CachedSession | null {
+  const entry = _sessionCache.get(key)
+  if (!entry) return null
+  if (entry.expiresAt < Date.now()) {
+    _sessionCache.delete(key)
+    return null
+  }
+  return entry
+}
+
+function _setCache(key: string, val: CachedSession) {
+  _sessionCache.set(key, val)
+  if (!_cachePruneTimer) _cachePruneTimer = setTimeout(_pruneCache, 30_000)
+}
+
+function _invalidateCache(key: string) {
+  _sessionCache.delete(key)
+}
+
 // ===== SESSION =====
 
-export async function getSession() {
-  const cookieStore = await cookies()
-  const allCookies = cookieStore.getAll()
-
-  // Find Supabase auth token cookie - format: sb-{project-ref}-auth-token
-  let accessToken: string | null = null
-  for (const cookie of allCookies) {
-    if (cookie.name.includes("auth-token") && !cookie.name.includes("refresh")) {
-      accessToken = cookie.value
-      break
-    }
+/**
+ * Get the current session using Supabase's verified getUser() call.
+ * Results are cached for 30 seconds to avoid per-request Supabase JWKS + Prisma calls.
+ */
+export async function getSession(): Promise<{
+  id: string
+  email: string
+  name: string
+  role: string
+  businessId: string
+  user: {
+    id: string
+    email: string
+    name: string
+    role: string
+    businessId: string
   }
+} | null> {
+  const supabase = await createSupabaseServerClient()
 
-  // Decode JWT payload (base64url, not base64)
-  let userId: string | null = null
-  let userEmail: string | null = null
+  // getUser() verifies the JWT with Supabase's JWKS endpoint
+  const { data: { user: supabaseUser }, error } = await supabase.auth.getUser()
 
-  if (accessToken) {
-    try {
-      // Strip "base64-" or "blob:" prefix
-      let cleanToken = accessToken
-      if (cleanToken.includes(",")) {
-        cleanToken = cleanToken.split(",")[1] || cleanToken
-      }
-      cleanToken = cleanToken.replace(/^base64-/, "").replace(/^blob:/, "")
-
-      // Decode base64url -> base64 -> JSON
-      const base64 = cleanToken.replace(/-/g, "+").replace(/_/g, "/")
-      const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=")
-      const decoded = JSON.parse(atob(padded))
-
-      // Get access_token (the JWT)
-      const rawToken = decoded.access_token
-      if (!rawToken) {
-        // No access_token in wrapper — try reading user from decoded wrapper directly
-        const user = decoded.user
-        if (user && typeof user === "object") {
-          userId = user.id || user.sub || null
-          userEmail = user.email || null
-        }
-      } else if (typeof rawToken === "string") {
-        // Decode JWT payload (second part)
-        const parts = rawToken.split(".")
-        if (parts.length >= 2) {
-          const payloadB64 = parts[1].replace(/-/g, "+").replace(/_/g, "/")
-          const payloadPadded = payloadB64.padEnd(payloadB64.length + ((4 - (payloadB64.length % 4)) % 4), "=")
-          const payload = JSON.parse(atob(payloadPadded))
-          userId = payload.sub || payload.user?.id || null
-          userEmail = payload.email || payload.user?.email || null
-        }
-      }
-    } catch (e) {
-      // Token decode failed - no session
-    }
-  }
-
-  if (!userId && !userEmail) {
+  if (error || !supabaseUser) {
     return null
   }
 
+  const email = supabaseUser.email!
+  const userId = supabaseUser.id
+
+  // Check cache using the Supabase user ID as key
+  const cacheKey = `supabase:${userId}`
+  const cached = _getCache(cacheKey)
+  if (cached) return cached
+
+  // Look up the user in our database to get businessId and role
   const { prisma } = await import("@/lib/prisma")
   const dbUser = await prisma.user.findUnique({
-    where: userEmail ? { email: userEmail } : { id: userId! },
-    select: { id: true, email: true, name: true, role: true, businessId: true }
+    where: { email },
+    select: { id: true, email: true, name: true, role: true, businessId: true },
   })
 
   if (!dbUser) return null
 
-  return {
+  const session: CachedSession = {
     id: dbUser.id,
     email: dbUser.email,
     name: dbUser.name,
     role: dbUser.role,
     businessId: dbUser.businessId,
     user: dbUser,
-  } as any
+    expiresAt: Date.now() + 30_000, // 30-second TTL
+  }
+
+  _setCache(cacheKey, session)
+  return session
+}
+
+/**
+ * Invalidate session cache on sign-out.
+ */
+export async function invalidateSession(userId: string): Promise<void> {
+  _invalidateCache(`supabase:${userId}`)
 }
 
 // ===== SIGN OUT =====

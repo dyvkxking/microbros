@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { signIn } from "@/auth"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
+import { prisma } from "@/lib/prisma"
 
 const LoginSchema = z.object({
   email: z.string().email(),
@@ -11,7 +12,7 @@ const LoginSchema = z.object({
 
 export async function POST(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "auth-login")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 10, 15 * 60 * 1000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 10, 15 * 60 * 1000)
   const headers = {
     "X-RateLimit-Limit": "10",
     "X-RateLimit-Remaining": String(remaining),
@@ -46,7 +47,21 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Return redirect so cookies are properly set on the browser
+    // Check if user has MFA enabled — if so, require TOTP verification before session creation
+    const user = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true, mfaEnabled: true },
+    })
+
+    if (user?.mfaEnabled) {
+      // Don't create a session yet — require second factor
+      return NextResponse.json(
+        { mfaRequired: true, email },
+        { status: 200, headers }
+      )
+    }
+
+    // No MFA — redirect to dashboard as before
     return NextResponse.redirect(new URL("/dashboard", req.url), { status: 302, headers })
   } catch (error) {
     const err = error instanceof Error ? error.message : String(error)

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 import type { Prisma } from "@prisma/client"
 import { logger } from "@/lib/logger"
@@ -46,7 +46,7 @@ async function getProductList(businessId: string): Promise<string> {
 export async function POST(req: NextRequest) {
   // Rate limiting
   const rateLimitKey = getRateLimitKey(req, "extract-order-post")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 30, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 30, 60000)
   if (!success) {
     return NextResponse.json(
       { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
-    const userRole = (session as any)?.user?.role || ""
+    const userRole = session.role
     if (!can(userRole, "ai:write")) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Message not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
-    const userBusinessId = (session as any)?.user?.businessId
+    const userBusinessId = session.businessId
     if (!userBusinessId) return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     if (message.conversation.businessId !== userBusinessId) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
@@ -173,7 +173,7 @@ export async function POST(req: NextRequest) {
 // GET - trigger extraction for all ORDER-classified messages that haven't been extracted
 export async function GET(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "extract-order-get")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 10, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 10, 60000)
   if (!success) {
     return NextResponse.json(
       { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
@@ -186,12 +186,12 @@ export async function GET(req: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
-    const userRole = (session as any)?.user?.role || ""
+    const userRole = session.role
     if (!can(userRole, "ai:write")) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
-    const businessId = (session as any)?.user?.businessId || ""
+    const businessId = session.businessId
 
     // Find messages with ORDER intent that haven't been processed, scoped to business
     const pendingMessages = await prisma.message.findMany({
@@ -205,24 +205,39 @@ export async function GET(req: NextRequest) {
     })
 
     // For each, check if order already exists
-    const results = []
-    for (const msg of pendingMessages) {
-      const existing = await prisma.order.findUnique({
-        where: { conversationId: msg.conversationId }
-      })
+    const results: Array<{ messageId: string; success: boolean }> = []
 
-      if (!existing) {
-        // Trigger extraction
-        await fetch(`${process.env.NEXTAUTH_URL || "http://localhost:3000"}/api/ai/extract-order`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messageId: msg.id })
+    const CONCURRENCY = 3
+    for (let i = 0; i < pendingMessages.length; i += CONCURRENCY) {
+      const batch = pendingMessages.slice(i, i + CONCURRENCY)
+      const batchResults = await Promise.all(
+        batch.map(async (msg) => {
+          const existing = await prisma.order.findUnique({
+            where: { conversationId: msg.conversationId }
+          })
+          if (existing) {
+            return { messageId: msg.id, success: false }
+          }
+          try {
+            await fetch(`${process.env.NEXTAUTH_URL || "http://localhost:3000"}/api/ai/extract-order`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ messageId: msg.id })
+            })
+            return { messageId: msg.id, success: true }
+          } catch {
+            return { messageId: msg.id, success: false }
+          }
         })
-        results.push(msg.id)
-      }
+      )
+      results.push(...batchResults)
     }
 
-    return NextResponse.json({ processed: results.length, messageIds: results })
+    return NextResponse.json({
+      processed: results.filter((r) => r.success).length,
+      failed: results.filter((r) => !r.success).length,
+      results,
+    })
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error))
     logger.error("Order extraction GET error", { error: err.message })

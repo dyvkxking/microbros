@@ -5,6 +5,7 @@ import { z } from "zod"
 
 const UpdateSchema = z.object({
   name: z.string().min(1).optional(),
+  phone: z.string().optional(),
   businessName: z.string().min(1).optional(),
 })
 
@@ -15,7 +16,7 @@ export async function GET() {
   }
 
   const user = await prisma.user.findUnique({
-    where: { id: session.userId },
+    where: { id: session.id },
     select: {
       id: true,
       name: true,
@@ -52,13 +53,13 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Invalid input" }, { status: 400 })
   }
 
-  const { name, businessName } = parsed.data
+  const { name, phone, businessName } = parsed.data
 
-  // Update user name
-  if (name) {
+  // Update user name and phone
+  if (name || phone !== undefined) {
     await prisma.user.update({
-      where: { id: session.userId },
-      data: { name },
+      where: { id: session.id },
+      data: { ...(name && { name }), ...(phone !== undefined && { phone }) },
     })
   }
 

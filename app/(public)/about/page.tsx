@@ -20,7 +20,7 @@ export default function AboutPage() {
           </p>
           <h2 className="text-2xl font-semibold text-on-surface" style={{ fontFamily: "var(--font-outfit)" }}>Built with love in Indonesia</h2>
           <p>
-            BalasBro.ai dibuat oleh tim yang paham banget kebutuhan bisnis Indonesia. Kami percaya teknologi AI seharusnya accessible untuk semua jenis bisnis, bukan cuma perusahaan besar.
+            BalasBro.ai dibuat oleh tim yang paham banget kebutuhan bisnis di Indonesia. Kami percaya teknologi AI seharusnya accessible untuk semua jenis bisnis, bukan cuma perusahaan besar.
           </p>
         </div>
         <div className="mt-12 text-center">

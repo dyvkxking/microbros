@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 import { can } from "@/lib/rbac"
 import { getDecryptedWhatsAppAccount } from "@/lib/whatsapp"
@@ -9,7 +9,7 @@ import { getDecryptedWhatsAppAccount } from "@/lib/whatsapp"
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const rateLimitKey = getRateLimitKey(req, "whatsapp-refresh-post")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 10, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 10, 60000)
   const headers = {
     "X-RateLimit-Limit": "10",
     "X-RateLimit-Remaining": String(remaining),
@@ -30,12 +30,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
-    const userRole = (session as any)?.user?.role || ""
+    const userRole = session.role
     if (!can(userRole, "channels:write")) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
-    const businessId = (session as any)?.user?.businessId || ""
+    const businessId = session.businessId
 
     const account = await prisma.whatsAppAccount.findFirst({
       where: { id, businessId },

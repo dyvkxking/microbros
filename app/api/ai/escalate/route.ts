@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
+import crypto from "crypto"
 import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 import type { Prisma } from "@prisma/client"
-import { sendWhatsAppMessage, getDecryptedWhatsAppAccount } from "@/lib/whatsapp"
 import { logger } from "@/lib/logger"
 import { can } from "@/lib/rbac"
+import { sendEscalationEmail } from "@/lib/email"
 
 const EscalateSchema = z.object({
   conversationId: z.string().min(1),
@@ -70,26 +71,19 @@ function shouldEscalate(content: string, intent: string, rules: EscalationRule[]
   return false
 }
 
-function buildEscalationMessage(conversation: ConversationForEscalation, message: MessageForEscalation, customer: { name: string | null; phone: string }, reason: string): string {
+function buildEscalationMessage(conversation: ConversationForEscalation, message: MessageForEscalation, customer: { name: string | null; phone: string }, reason: string): { preview: string; url: string } {
   const content = message?.content || ""
   const preview = content.length > 100
     ? content.substring(0, 100) + "..."
     : content
-
-  return `🚨 [ESCALATION] Balas.ai
-
-📩 Dari: ${customer.name || customer.phone}
-🏷️ Alasan: ${reason}
-💬 Pesan: "${preview}"
-🕐 Waktu: ${new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}
-
-🔗 Buka percakapan: ${process.env.NEXTAUTH_URL || "http://localhost:3000"}/inbox/${conversation.id}`
+  const url = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/conversations/${conversation.id}`
+  return { preview, url }
 }
 
 export async function POST(req: NextRequest) {
   // Rate limiting
   const rateLimitKey = getRateLimitKey(req, "escalate-post")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 30, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 30, 60000)
   if (!success) {
     return NextResponse.json(
       { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
@@ -102,7 +96,7 @@ export async function POST(req: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
-    const userRole = (session as any)?.user?.role || ""
+    const userRole = session.role
     if (!can(userRole, "escalation:write")) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
@@ -129,16 +123,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Conversation not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
-    const userBusinessId = (session as any)?.user?.businessId
+    const userBusinessId = session.businessId
     if (!userBusinessId) return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     if (conversation.businessId !== userBusinessId) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
-    }
-
-    // Get Twilio account with decrypted auth token
-    const waAccount = await getDecryptedWhatsAppAccount({ businessId: conversation.businessId })
-    if (!waAccount) {
-      return NextResponse.json({ error: "Twilio account not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
     const message = messageId
@@ -161,19 +149,28 @@ export async function POST(req: NextRequest) {
     }
 
     // Build escalation message
-    const escMessage = buildEscalationMessage(
+    const { preview: messagePreview, url: conversationUrl } = buildEscalationMessage(
       conversation,
       message,
       conversation.customer,
       reason || "Escalation triggered"
     )
 
-    // Send to owner via WhatsApp using Twilio account
-    const sent = await sendWhatsAppMessage(
-      waAccount.displayPhoneNumber,
-      escMessage,
-      waAccount
-    )
+    // Send escalation notification to the owner via EMAIL (not WhatsApp)
+    // WhatsApp is for customer conversations — escalation is an internal notification
+    if (owner?.email) {
+      await sendEscalationEmail({
+        to: owner.email,
+        ownerName: owner.name,
+        customerName: conversation.customer.name || "",
+        customerPhone: conversation.customer.phone,
+        reason: reason || "Escalation triggered",
+        messagePreview,
+        conversationUrl,
+      }).catch((err) => logger.error("Escalation email failed", { error: err instanceof Error ? err.message : String(err) }))
+    } else {
+      logger.error("Escalation error: No owner email found", {})
+    }
 
     // Update conversation status to escalated
     await prisma.conversation.update({
@@ -186,7 +183,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      escalationId: `esc_${Date.now()}`
+      escalationId: `esc_${crypto.randomUUID()}`
     })
 
   } catch (error: unknown) {

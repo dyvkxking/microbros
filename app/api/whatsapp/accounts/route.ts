@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 import { can } from "@/lib/rbac"
 import { encryptToken, decryptToken } from "@/lib/whatsapp"
@@ -19,7 +19,7 @@ const WhatsAppAccountSchema = z.object({
 
 export async function GET(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "whatsapp-accounts-get")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 60, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 60, 60000)
   const headers = {
     "X-RateLimit-Limit": "60",
     "X-RateLimit-Remaining": String(remaining),
@@ -40,12 +40,12 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
-    const userRole = (session as any)?.user?.role || ""
+    const userRole = session.role
     if (!can(userRole, "channels:read")) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
-    const businessId = (session as any)?.user?.businessId || ""
+    const businessId = session.businessId
 
     const accounts = await prisma.whatsAppAccount.findMany({
       where: { businessId },
@@ -70,7 +70,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "whatsapp-accounts-post")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 10, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 10, 60000)
   const headers = {
     "X-RateLimit-Limit": "10",
     "X-RateLimit-Remaining": String(remaining),
@@ -91,12 +91,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
-    const userRole = (session as any)?.user?.role || ""
+    const userRole = session.role
     if (!can(userRole, "channels:write")) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
-    const businessId = (session as any)?.user?.businessId || ""
+    const businessId = session.businessId
 
     const parsed = WhatsAppAccountSchema.safeParse(await req.json())
     if (!parsed.success) {

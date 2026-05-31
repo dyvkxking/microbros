@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { CreditCard, Check, Zap } from "lucide-react"
+import { CreditCard, Check, Zap, Loader2 } from "lucide-react"
 
 const plans = [
   {
@@ -37,6 +37,28 @@ const paymentMethods = [
 
 export default function BillingPage() {
   const [selectedPlan, setSelectedPlan] = useState("Pro")
+  const [billingLoading, setBillingLoading] = useState(false)
+
+  function handleUpgradePlan() {
+    setBillingLoading(true)
+    // TODO: Integrate with Stripe Customer Portal for subscription upgrades.
+    // Expected flow: redirect to Stripe Customer Portal URL or create billing portal session.
+    // Example: const { data } = await fetch('/api/billing/portal', { method: 'POST' })
+    // Then: window.location.href = data.url
+    console.info("[Billing] Upgrade plan triggered — Stripe integration pending")
+    setBillingLoading(false)
+  }
+
+  function handleAddCard() {
+    // TODO: Integrate with Stripe.js / Payment Element for saved cards.
+    // Expected flow: open Stripe Payment Element or redirect to billing portal.
+    console.info("[Billing] Add card triggered — Stripe integration pending")
+  }
+
+  function handleRemoveCard(index: number) {
+    // TODO: Call DELETE /api/billing/cards/:index to remove saved card via Stripe API.
+    console.info(`[Billing] Remove card #${index + 1} triggered — Stripe integration pending`)
+  }
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
@@ -52,7 +74,12 @@ export default function BillingPage() {
             <p className="text-2xl font-semibold text-on-surface" style={{ fontFamily: "var(--font-outfit)" }}>Pro</p>
             <p className="text-xs text-on-surface-variant mt-1">Rp 299.000/month • Next billing 26 Jun 2026</p>
           </div>
-          <button className="px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-accent transition-colors">
+          <button
+            onClick={handleUpgradePlan}
+            disabled={billingLoading}
+            className="flex items-center gap-2 px-4 py-2 border border-[#3a7a55] text-[#3a7a55] rounded-lg text-sm font-medium hover:bg-[#3a7a55]/5 transition-colors disabled:opacity-50"
+          >
+            {billingLoading && <Loader2 size={12} className="animate-spin" />}
             Upgrade Plan
           </button>
         </div>
@@ -100,7 +127,10 @@ export default function BillingPage() {
       <div className="bg-card rounded-xl border border-border p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold text-on-surface">Payment Method</h2>
-          <button className="text-xs text-primary hover:text-primary-600 font-medium flex items-center gap-1">
+          <button
+            onClick={handleAddCard}
+            className="text-xs text-[#3a7a55] hover:text-[#1a5e3a] font-medium flex items-center gap-1"
+          >
             + Add new card
           </button>
         </div>
@@ -117,7 +147,12 @@ export default function BillingPage() {
                   <p className="text-xs text-muted-foreground">Expires {card.exp}</p>
                 </div>
               </div>
-              <button className="text-xs text-red-500 hover:text-red-600 font-medium">Remove</button>
+              <button
+                onClick={() => handleRemoveCard(index)}
+                className="text-xs text-red-500 hover:text-red-600 font-medium"
+              >
+                Remove
+              </button>
             </div>
           ))}
         </div>

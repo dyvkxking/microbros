@@ -6,7 +6,6 @@ const footerLinks = {
     title: "Produk",
     links: [
       { label: "Fitur", href: "/product" },
-      { label: "Harga", href: "/pricing" },
       { label: "Cara Kerja", href: "/how-it-works" },
       { label: "Integrations", href: "/integrations" },
     ],
@@ -59,7 +58,7 @@ export function Footer() {
               </span>
             </Link>
             <p className="text-sm text-white/50 leading-relaxed max-w-xs">
-              AI-powered customer service platform untuk bisnis Indonesia.
+              AI-powered customer service platform untuk bisnis di Indonesia.
               Otomatis, cepat, dan mudah digunakan.
             </p>
           </div>

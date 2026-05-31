@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 
 export async function GET(req: NextRequest) {
   // Rate limiting for list endpoint
   const rateLimitKey = getRateLimitKey(req, "conversations-get")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 200, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 200, 60000)
   const headers = {
     "X-RateLimit-Limit": "200",
     "X-RateLimit-Remaining": String(remaining),
@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
     const limit = Math.min(Math.max(parseInt(searchParams.get("limit") || "200") || 200, 1), 200)
     const offset = Math.max(parseInt(searchParams.get("offset") || "0") || 0, 0)
 
-    const businessId = (session as any)?.user?.businessId || ""
+    const businessId = session.businessId
 
     const where: Record<string, unknown> = { businessId, deletedAt: null }
     if (customerId) where.customerId = customerId

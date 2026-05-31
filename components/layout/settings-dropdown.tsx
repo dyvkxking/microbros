@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 
 const ICON_MAP: Record<string, React.ReactNode> = {
   settings: (
@@ -19,18 +20,25 @@ const ICON_MAP: Record<string, React.ReactNode> = {
 
 export function SettingsDropdown({ userRole }: { userRole: string }) {
   const [isOpen, setIsOpen] = useState(false)
+  const pathname = usePathname()
+
+  const isSettingsActive = pathname.startsWith("/settings")
 
   return (
     <div className="pt-2">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full px-3 py-2 text-sm text-[#6b6b6b] hover:text-[#111111] hover:bg-[#f5f4f0] rounded-lg transition-colors"
+        className={`flex items-center justify-between w-full px-3 py-2 text-sm rounded-lg transition-colors ${
+          isSettingsActive
+            ? "bg-[#3a7a55] text-white"
+            : "text-[#6b6b6b] hover:text-[#111111] hover:bg-[#f5f4f0]"
+        }`}
       >
         <span className="flex items-center gap-2.5">
-          <span className="text-[#8a8580]">{ICON_MAP.settings}</span>
+          <span className={isSettingsActive ? "text-white" : "text-[#8a8580]"}>{ICON_MAP.settings}</span>
           Settings
         </span>
-        <span className={`text-[#8a8580] transition-transform ${isOpen ? "rotate-180" : ""}`}>
+        <span className={`${isSettingsActive ? "text-white" : "text-[#8a8580]"} transition-transform ${isOpen ? "rotate-180" : ""}`}>
           {ICON_MAP.chevronDown}
         </span>
       </button>

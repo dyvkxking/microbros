@@ -49,10 +49,13 @@ model User {
   accounts   Account[]
   sessions   Session[]
 
+  passwordVersion  Int     @default(0)
   mfaEnabled       Boolean @default(false)
   mfaSecret        String?
+  // Repurposed as temporary storage for password reset tokens (as JSON: {type, token, expiresAt})
   mfaRecoveryCodes String?
-  passwordVersion  Int     @default(0)
+  // Blocklist of revoked JWT session IDs (JTIs)
+  revokedSessions  String?
 }
 
 model Account {
@@ -171,6 +174,7 @@ model Message {
   repliedBy        String?
   createdAt        DateTime     @default(now())
 
+  @@unique([conversationId, waMsgId])
   @@index([conversationId, direction])
   @@index([createdAt])
   @@index([direction])
@@ -238,7 +242,7 @@ model Flow {
   business    Business        @relation(fields: [businessId], references: [id])
   executions  FlowExecution[]
   createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  updatedAt   DateTime       @updatedAt
 }
 
 model FlowExecution {
@@ -309,8 +313,10 @@ model AIAutoReplyConfig {
   tone             String   @default("friendly")
   sopContext       String?
   fineTunedModelId String?
+  offHoursMessage  String?
   fallbackReply    String?
   workingHours     Json?
+  dailyRecapTime   String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 
 function getTrend(current: number, previous: number): { trend: string; positive: boolean } {
@@ -80,7 +80,7 @@ async function generateAIInsight(params: {
 
 export async function GET(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "metrics-get")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 60, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 60, 60000)
   const headers = {
     "X-RateLimit-Limit": "60",
     "X-RateLimit-Remaining": String(remaining),
@@ -101,7 +101,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
-    const businessId = (session as any)?.user?.businessId || ""
+    const businessId = session.businessId
 
     // Period ranges: last 7 days vs previous 7 days
     const { currentStart: curr7Start, previousStart: prev7Start } = getPeriodRange(7)

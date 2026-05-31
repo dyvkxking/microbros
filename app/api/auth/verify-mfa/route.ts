@@ -2,13 +2,12 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { verifyTOTP, decryptMFASecret } from "@/lib/mfa"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
+import { createSession, setSessionCookie } from "@/lib/session"
 
 /**
- * POST /api/auth/verify-mfa — Verify TOTP code during login flow
- * Accepts { email, code } (6-digit TOTP) and validates against stored MFA secret.
- * After verification, returns success so frontend can redirect to dashboard.
+ * POST /api/auth/verify-mfa — Verify TOTP code during login flow, then create session.
  */
 const VerifyMFASchema = z.object({
   email: z.string().email(),
@@ -17,7 +16,7 @@ const VerifyMFASchema = z.object({
 
 export async function POST(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "mfa-verify")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 10, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 10, 60000)
   const headers = {
     "X-RateLimit-Limit": "10",
     "X-RateLimit-Remaining": String(remaining),
@@ -76,14 +75,25 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // TOTP valid — user has proven their identity.
-    return NextResponse.json(
+    // TOTP valid — create session for the user
+    const sessionPayload = {
+      userId: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      businessId: user.businessId,
+    }
+    const token = await createSession(sessionPayload)
+
+    const response = NextResponse.json(
       {
         success: true,
         user: { id: user.id, email: user.email, name: user.name },
       },
       { headers }
     )
+    setSessionCookie(response, token)
+    return response
   } catch (error: unknown) {
     const err = error instanceof Error ? error.message : String(error)
     console.error("MFA verify error:", err)

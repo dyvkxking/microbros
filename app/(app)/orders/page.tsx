@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import useSWR from "swr"
 import {
   Search,
@@ -68,6 +69,7 @@ const tabs = [
 ]
 
 export default function OrdersPage() {
+  const router = useRouter()
   const [activeTab, setActiveTab] = useState("all")
   const [search, setSearch] = useState("")
   const [showAddModal, setShowAddModal] = useState(false)
@@ -117,7 +119,7 @@ export default function OrdersPage() {
             </p>
           </div>
           <button
-            onClick={() => setShowAddModal(true)}
+            onClick={() => router.push("/add-order")}
             className="flex items-center gap-2 px-4 py-2.5 bg-[#3a7a55] hover:bg-[#1a5e3a] text-white text-sm font-semibold rounded-xl transition-colors shadow-sm"
           >
             <Plus size={16} />

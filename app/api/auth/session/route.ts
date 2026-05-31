@@ -12,11 +12,11 @@ export async function GET(req: NextRequest) {
   }
   return NextResponse.json({
     user: {
-      id: (session as any).id,
-      name: (session as any).name,
-      email: (session as any).email,
-      role: (session as any).role,
-      businessId: (session as any).businessId,
+      id: session.id,
+      name: session.name,
+      email: session.email,
+      role: session.role,
+      businessId: session.businessId,
     },
   })
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 import { logger } from "@/lib/logger"
 import { can } from "@/lib/rbac"
@@ -14,7 +14,7 @@ const ClassifySchema = z.object({
 const VALID_INTENTS = ["ORDER", "PRODUCT_INQUIRY", "COMPLAINT", "FOLLOW_UP", "GENERAL"] as const
 type Intent = (typeof VALID_INTENTS)[number]
 
-const CLASSIFICATION_PROMPT = `Kamu adalah AI classifier untuk Balas.ai - platform customer response WhatsApp untuk UMKM Indonesia. ответ dalam JSON saja, tanpa markdown code block.
+const CLASSIFICATION_PROMPT = `Kamu adalah AI classifier untuk Balas.ai - platform customer response WhatsApp untuk UMKM Indonesia. Jawab dalam JSON saja, tanpa markdown code block.
 
 Klasifikasikan pesan WA ke salah satu kategori:
 - ORDER: Customer mau order / mau beli sesuatu (kata kunci: order, mau, pesan, belinya, mau order)
@@ -31,7 +31,7 @@ Pesan: "{content}"`
 export async function POST(req: NextRequest) {
   // Rate limiting
   const rateLimitKey = getRateLimitKey(req, "classify-post")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 50, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 50, 60000)
   if (!success) {
     return NextResponse.json(
       { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
@@ -44,12 +44,8 @@ export async function POST(req: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
-    const userId = (session as any).id
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true, businessId: true },
-    })
-    if (!user || !can(user.role, "ai:write")) {
+    const userId = session.id
+    if (!can(session.role, "ai:write")) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
@@ -71,7 +67,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Message not found", code: "NOT_FOUND" }, { status: 404 })
     }
 
-    const userBusinessId = user.businessId
+    const userBusinessId = session.businessId
     if (message.conversation.businessId !== userBusinessId) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
@@ -179,7 +175,7 @@ export async function POST(req: NextRequest) {
 // GET: reprocess all unclassified messages
 export async function GET(req: NextRequest) {
   const rateLimitKey = getRateLimitKey(req, "classify-get")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 20, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 20, 60000)
   if (!success) {
     return NextResponse.json(
       { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
@@ -192,12 +188,8 @@ export async function GET(req: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
-    const userId = (session as any).id
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true, businessId: true },
-    })
-    if (!user || !can(user.role, "ai:write")) {
+    const userId = session.id
+    if (!can(session.role, "ai:write")) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
 
@@ -205,7 +197,7 @@ export async function GET(req: NextRequest) {
     const limit = Math.min(parseInt(searchParams.get("limit") || "50"), 200)
     const offset = parseInt(searchParams.get("offset") || "0")
 
-    const businessId = user.businessId
+    const businessId = session.businessId
     const where: Record<string, unknown> = {
       intent: null,
       direction: "INBOUND",

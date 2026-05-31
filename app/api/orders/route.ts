@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { getSession } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { rateLimit, getRateLimitKey } from "@/lib/rate-limit"
+import { rateLimitAsync, getRateLimitKey } from "@/lib/rate-limit"
 import { API_VERSION } from "@/lib/api-version"
 import { can } from "@/lib/rbac"
 import type { Prisma } from "@prisma/client"
@@ -19,7 +19,7 @@ const CreateOrderSchema = z.object({
 export async function GET(req: NextRequest) {
   // Rate limiting for list endpoint
   const rateLimitKey = getRateLimitKey(req, "orders-get")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 200, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 200, 60000)
   const headers = {
     "X-RateLimit-Limit": "200",
     "X-RateLimit-Remaining": String(remaining),
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
     const limit = Math.min(parseInt(searchParams.get("limit") || "200") || 200, 200)
     const offset = Math.max(parseInt(searchParams.get("offset") || "0") || 0, 0)
 
-    const businessId = (session as any)?.user?.businessId || ""
+    const businessId = session.businessId
 
     const where: Record<string, unknown> = { businessId, deletedAt: null }
     if (customerId) where.customerId = customerId
@@ -71,7 +71,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   // Rate limiting
   const rateLimitKey = getRateLimitKey(req, "orders-post")
-  const { success, remaining, reset } = rateLimit(rateLimitKey, 50, 60000)
+  const { success, remaining, reset } = await rateLimitAsync(rateLimitKey, 50, 60000)
   if (!success) {
     return NextResponse.json(
       { error: "Rate limit exceeded", code: "RATE_LIMIT_EXCEEDED" },
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 })
     }
 
-    const userRole = (session as any)?.user?.role || ""
+    const userRole = session.role
     if (!can(userRole, "orders:write")) {
       return NextResponse.json({ error: "Forbidden", code: "FORBIDDEN" }, { status: 403 })
     }
@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
 
     const { conversationId, customerId, amount, category, description, items } = parsed.data
 
-    const businessId = (session as any)?.user?.businessId || ""
+    const businessId = session.businessId
 
     // Verify conversation belongs to user's business
     const conversation = await prisma.conversation.findUnique({

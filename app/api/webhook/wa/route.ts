@@ -144,11 +144,19 @@ export async function POST(req: NextRequest) {
       })
     }
 
-    // Find or create conversation
+    // Find or create conversation — prioritize open conversations to avoid thread fragmentation
     let conversation = await prisma.conversation.findFirst({
-      where: { customerId: customer.id, businessId },
+      where: { customerId: customer.id, businessId, status: "open" },
       orderBy: { createdAt: "desc" },
     })
+
+    if (!conversation) {
+      // No open conversation — look for any recent conversation for this customer
+      conversation = await prisma.conversation.findFirst({
+        where: { customerId: customer.id, businessId },
+        orderBy: { createdAt: "desc" },
+      })
+    }
 
     if (!conversation) {
       conversation = await prisma.conversation.create({
@@ -159,6 +167,21 @@ export async function POST(req: NextRequest) {
           status: "open",
         },
       })
+    } else if (conversation.status !== "open") {
+      // Reopen a closed conversation for new messages
+      conversation = await prisma.conversation.update({
+        where: { id: conversation.id },
+        data: { status: "open", whatsAppAccountId: waAccount.id },
+      })
+    }
+
+    // Deduplicate: if this waMsgId already exists for this business, skip processing (Meta retries on 2xx timeout)
+    const existingMessage = await prisma.message.findFirst({
+      where: { waMsgId: messageId, conversation: { businessId } },
+    })
+    if (existingMessage) {
+      // Already processed — acknowledge to Meta without reprocessing
+      return NextResponse.json({ status: "ok" }, { status: 200 })
     }
 
     // Create inbound message record
@@ -189,6 +212,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ status: "ok" }, { status: 200 })
   } catch (error) {
     console.error("[WhatsApp] Inbound message processing error:", error)
+    // Return 200 to acknowledge receipt — the at-least-once guarantee is provided by Meta's retry mechanism for5xx,
+    // but returning 500 causes Meta to retry indefinitely for non-transient errors (e.g. bugs). Returning 200
+    // with a unique waMsgId dedup handles true duplicates; transient errors are retried by Meta but eventually drain.
     return NextResponse.json({ status: "ok" }, { status: 200 })
   }
 }

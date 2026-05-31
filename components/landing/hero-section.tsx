@@ -35,7 +35,7 @@ export function HeroSection() {
 
             <p className="text-lg text-on-surface-variant max-w-lg mb-8 leading-relaxed">
               Otomatis balas chat pelanggan, klasifikasi pesanan, dan kelola order
-              — semua dari satu dashboard. Dirancang untuk bisnis Indonesia.
+              — semua dari satu dashboard.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">

@@ -1,8 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import useSWR from "swr"
-import { mutate } from "swr"
+import useSWR, { mutate } from "swr"
 import { CheckCircle, AlertCircle, RefreshCw, Loader2, Plus, X, Copy, Check, ExternalLink, MessageSquare } from "lucide-react"
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
