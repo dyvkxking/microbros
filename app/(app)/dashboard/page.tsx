@@ -5,7 +5,6 @@ import Link from "next/link"
 import {
   ShoppingCart,
   TrendingUp,
-  TrendingDown,
   RefreshCw,
   Send,
   BarChart3,
@@ -15,9 +14,12 @@ import {
   ArrowRight,
   Clock,
 } from "lucide-react"
-import { KPICard, PageHeader, StatusBadge, IntentBadge, Card } from "@/components/design-system"
+import { KPICard, StatusBadge, IntentBadge, Card } from "@/components/design-system"
 
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
+const fetcher: typeof fetch = (url) => fetch(url).then((r) => {
+  if (!r.ok) throw new Error(`API error ${r.status}`)
+  return r.json()
+})
 
 interface Metrics {
   totalOrders: number
@@ -32,19 +34,6 @@ interface Metrics {
   aiInsight: string
 }
 
-interface ActivityItem {
-  id: string
-  type: "order" | "conversation" | "customer"
-  description: string
-  time: string
-  status?: string
-  intent?: string
-}
-
-interface ActivityResponse {
-  activities: ActivityItem[]
-}
-
 function formatRupiah(num: number): string {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
@@ -56,21 +45,22 @@ function formatRupiah(num: number): string {
 
 export default function DashboardPage() {
   const { data: metrics, error, isLoading, mutate } = useSWR<Metrics>("/api/metrics", fetcher, {
-    refreshInterval: 30000,
-    revalidateOnFocus: true,
+    // Refresh every 60 seconds - dashboard doesn't need real-time
+    refreshInterval: 60000,
+    // Don't revalidate on focus to prevent UI jitter
+    revalidateOnFocus: false,
+    // Use keepPreviousData to prevent flashing when data changes
+    keepPreviousData: true,
   })
 
-  const { data: activityData } = useSWR<ActivityResponse>("/api/activity", fetcher, {
-    refreshInterval: 30000,
-  })
+  // Placeholder activities - replace with actual API data when available
+  const activities: Array<{ id: string; type: string; description: string; time: string; intent?: string; status?: string }> = []
 
-  const activities = activityData?.activities || []
-
-  const kpiCards = metrics
+  const kpiCards = metrics && metrics.totalOrders !== undefined
     ? [
         {
           label: "Total Pesanan",
-          value: metrics.totalOrders.toLocaleString("id-ID"),
+          value: (metrics.totalOrders ?? 0).toLocaleString("id-ID"),
           trend: metrics.totalOrdersTrend,
           trendPositive: metrics.totalOrdersTrend.startsWith("↑"),
           icon: <ShoppingCart size={18} />,
@@ -111,7 +101,7 @@ export default function DashboardPage() {
         <div>
           <h1
             className="text-2xl font-semibold text-[#111111]"
-            style={{ fontFamily: "'Instrument Serif', serif" }}
+            style={{ fontFamily: "var(--font-outfit)" }}
           >
             Dashboard
           </h1>

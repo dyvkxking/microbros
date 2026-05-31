@@ -1,16 +1,7 @@
+// Server-only session utilities - import only in Server Components
 import { createServerClient } from "@supabase/ssr"
 import type { CookieOptions } from "@supabase/ssr"
 import { cookies } from "next/headers"
-
-// ===== SUPABASE CLIENT =====
-
-export function createSupabaseBrowserClient() {
-  const { createBrowserClient } = require("@supabase/ssr")
-  return createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
-}
 
 export async function createSupabaseServerClient() {
   const cookieStore = await cookies()
@@ -38,117 +29,79 @@ export async function createSupabaseServerClient() {
 // ===== SESSION =====
 
 export async function getSession() {
-  const supabase = await createSupabaseServerClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const cookieStore = await cookies()
+  const allCookies = cookieStore.getAll()
 
-  if (!user) {
-    return null
-  }
-
-  const { prisma } = await import("@/lib/prisma")
-  const dbUser = await prisma.user.findUnique({
-    where: { email: user.email! },
-    select: { id: true, email: true, name: true, role: true, businessId: true }
-  })
-
-  if (!dbUser) return null
-
-  return {
-    id: dbUser.id,
-    email: dbUser.email,
-    name: dbUser.name,
-    role: dbUser.role,
-    businessId: dbUser.businessId,
-    user: dbUser,
-  } as any
-}
-
-// For API routes that receive Request
-export async function getSessionFromRequest(request: Request) {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-
-  const cookieHeader = request.headers.get("cookie") || ""
-  const cookieStore = parseCookies(cookieHeader)
-
-  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
-    cookies: {
-      getAll() {
-        return Object.entries(cookieStore).map(([name, value]: [string, string]) => ({ name, value }))
-      },
-      setAll() {
-        // API routes cannot set cookies via this method
-      },
-    },
-  })
-
-  const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user) {
-    return null
-  }
-
-  const { prisma } = await import("@/lib/prisma")
-  const dbUser = await prisma.user.findUnique({
-    where: { email: user.email! },
-    select: { id: true, email: true, name: true, role: true, businessId: true }
-  })
-
-  if (!dbUser) return null
-
-  return {
-    id: dbUser.id,
-    email: dbUser.email,
-    name: dbUser.name,
-    role: dbUser.role,
-    businessId: dbUser.businessId,
-    user: dbUser,
-  } as any
-}
-
-// ===== AUTH OPERATIONS =====
-
-export async function signIn(email: string, password: string) {
-  const supabase = await createSupabaseServerClient()
-
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  })
-
-  return { data, error }
-}
-
-export async function signUp(email: string, password: string, metadata: { name: string; businessId?: string }) {
-  const supabase = await createSupabaseServerClient()
-
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: metadata,
-    },
-  })
-
-  return { data, error }
-}
-
-export async function signOut() {
-  const supabase = await createSupabaseServerClient()
-  const { error } = await supabase.auth.signOut()
-  return { error }
-}
-
-// ===== COOKIE PARSING =====
-
-function parseCookies(cookieHeader: string): Record<string, string> {
-  if (!cookieHeader) return {}
-
-  return cookieHeader.split(";").reduce((acc, cookie) => {
-    const [name, ...rest] = cookie.trim().split("=")
-    if (name) {
-      acc[name.trim()] = rest.join("=").trim()
+  // Find Supabase auth token cookie - format: sb-{project-ref}-auth-token
+  let accessToken: string | null = null
+  for (const cookie of allCookies) {
+    if (cookie.name.includes("auth-token") && !cookie.name.includes("refresh")) {
+      accessToken = cookie.value
+      break
     }
-    return acc
-  }, {} as Record<string, string>)
+  }
+
+  // Decode JWT payload (base64url, not base64)
+  let userId: string | null = null
+  let userEmail: string | null = null
+
+  if (accessToken) {
+    try {
+      // Strip "base64-" or "blob:" prefix
+      let cleanToken = accessToken
+      if (cleanToken.includes(",")) {
+        cleanToken = cleanToken.split(",")[1] || cleanToken
+      }
+      cleanToken = cleanToken.replace(/^base64-/, "").replace(/^blob:/, "")
+
+      // Decode base64url -> base64 -> JSON
+      const base64 = cleanToken.replace(/-/g, "+").replace(/_/g, "/")
+      const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=")
+      const decoded = JSON.parse(atob(padded))
+
+      // Get access_token (the JWT)
+      const rawToken = decoded.access_token
+      if (!rawToken) {
+        // No access_token in wrapper — try reading user from decoded wrapper directly
+        const user = decoded.user
+        if (user && typeof user === "object") {
+          userId = user.id || user.sub || null
+          userEmail = user.email || null
+        }
+      } else if (typeof rawToken === "string") {
+        // Decode JWT payload (second part)
+        const parts = rawToken.split(".")
+        if (parts.length >= 2) {
+          const payloadB64 = parts[1].replace(/-/g, "+").replace(/_/g, "/")
+          const payloadPadded = payloadB64.padEnd(payloadB64.length + ((4 - (payloadB64.length % 4)) % 4), "=")
+          const payload = JSON.parse(atob(payloadPadded))
+          userId = payload.sub || payload.user?.id || null
+          userEmail = payload.email || payload.user?.email || null
+        }
+      }
+    } catch (e) {
+      // Token decode failed - no session
+    }
+  }
+
+  if (!userId && !userEmail) {
+    return null
+  }
+
+  const { prisma } = await import("@/lib/prisma")
+  const dbUser = await prisma.user.findUnique({
+    where: userEmail ? { email: userEmail } : { id: userId! },
+    select: { id: true, email: true, name: true, role: true, businessId: true }
+  })
+
+  if (!dbUser) return null
+
+  return {
+    id: dbUser.id,
+    email: dbUser.email,
+    name: dbUser.name,
+    role: dbUser.role,
+    businessId: dbUser.businessId,
+    user: dbUser,
+  } as any
 }

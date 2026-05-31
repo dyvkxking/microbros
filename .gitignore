@@ -16,3 +16,6 @@ __pycache__/
 *.pyc
 .pnp
 .pnp.js
+.playwright-mcp/
+screenshots/
+testing/

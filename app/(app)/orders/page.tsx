@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import Link from "next/link"
 import useSWR from "swr"
 import {
@@ -14,7 +14,6 @@ import {
   Filter,
   ChevronDown,
 } from "lucide-react"
-import { StatusBadge, SearchBar, Card } from "@/components/design-system"
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
@@ -75,24 +74,30 @@ export default function OrdersPage() {
   const { data, isLoading } = useSWR<OrdersResponse>("/api/orders", fetcher)
   const orders = data?.orders || []
 
-  const filtered = orders.filter((o) => {
-    const searchMatch =
-      (o.customer.name?.toLowerCase().includes(search.toLowerCase()) || false) ||
-      o.id.toLowerCase().includes(search.toLowerCase()) ||
-      o.customer.phone.includes(search)
-    const tabMatch =
-      activeTab === "all" ||
-      (activeTab === "delivered" &&
-        (o.paymentStatus === "recorded" || o.paymentStatus === "confirmed")) ||
-      o.paymentStatus === activeTab
-    return searchMatch && tabMatch
-  })
+  // Memoize filtered orders to avoid re-filtering on every render
+  const filtered = useMemo(() => {
+    return orders.filter((o) => {
+      const searchMatch =
+        (o.customer.name?.toLowerCase().includes(search.toLowerCase()) || false) ||
+        o.id.toLowerCase().includes(search.toLowerCase()) ||
+        o.customer.phone.includes(search)
+      const tabMatch =
+        activeTab === "all" ||
+        (activeTab === "delivered" &&
+          (o.paymentStatus === "recorded" || o.paymentStatus === "confirmed")) ||
+        o.paymentStatus === activeTab
+      return searchMatch && tabMatch
+    })
+  }, [orders, search, activeTab])
 
-  const totalCount = orders.length
-  const pendingCount = orders.filter((o) => o.paymentStatus === "pending").length
-  const deliveredCount = orders.filter(
-    (o) => o.paymentStatus === "recorded" || o.paymentStatus === "confirmed"
-  ).length
+  // Memoize counts to avoid recalculating on every render
+  const { totalCount, pendingCount, deliveredCount } = useMemo(() => ({
+    totalCount: orders.length,
+    pendingCount: orders.filter((o) => o.paymentStatus === "pending").length,
+    deliveredCount: orders.filter(
+      (o) => o.paymentStatus === "recorded" || o.paymentStatus === "confirmed"
+    ).length,
+  }), [orders])
 
   return (
     <div className="min-h-screen bg-[#fafaf8]">
@@ -102,7 +107,7 @@ export default function OrdersPage() {
           <div>
             <h1
               className="text-2xl font-semibold text-[#111111]"
-              style={{ fontFamily: "'Instrument Serif', serif" }}
+              style={{ fontFamily: "var(--font-outfit)" }}
             >
               Pesanan
             </h1>
@@ -305,7 +310,7 @@ export default function OrdersPage() {
             <div className="flex items-center justify-between px-6 py-4 border-b border-[#e5e2dd]">
               <h2
                 className="text-lg font-semibold text-[#111111]"
-                style={{ fontFamily: "'Instrument Serif', serif" }}
+                style={{ fontFamily: "var(--font-outfit)" }}
               >
                 Tambah Pesanan
               </h2>
